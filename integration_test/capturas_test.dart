@@ -67,6 +67,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:zapbairro/loja.dart';
 import 'package:zapbairro/main.dart';
+import 'package:zapbairro/morador.dart';
 import 'package:zapbairro/tela_mapa.dart';
 
 void main() {
@@ -81,6 +82,9 @@ void main() {
     } on FirebaseException catch (e) {
       if (e.code != 'duplicate-app') rethrow;
     }
+    // No iOS o cadastro (celular + CEP) e opcional: marcamos como pulado
+    // para o dialogo do primeiro acesso nao sair nas capturas.
+    await MoradorService.marcarQuePulou();
   });
 
   // As telas leem do Firestore, entao pumpAndSettle nao serve: o

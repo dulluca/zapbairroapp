@@ -10,6 +10,7 @@ import 'horario.dart';
 import 'localizacao.dart';
 import 'loja.dart';
 import 'main.dart' show TelaDetalhes;
+import 'territorio.dart';
 
 /// Até essa distância do centro do bairro o mapa abre na posição do morador;
 /// mais longe que isso (outra cidade) ele abre enquadrando as lojas.
@@ -181,7 +182,12 @@ class _TelaMapaState extends State<TelaMapa> {
 
   Widget _conteudo(List<LojaInfo> todas) {
     final agora = agoraNoBairro();
-    final comLugar = todas.where((l) => l.coordenada != null).toList();
+    // Lojas vindas da lista já chegam filtradas; as lidas aqui seguem o
+    // território escolhido na tela inicial.
+    final doTerritorio = widget.lojas != null
+        ? todas
+        : todas.where((l) => TerritorioService.lojaVisivel(l.dados));
+    final comLugar = doTerritorio.where((l) => l.coordenada != null).toList();
     final visiveis = _soAbertos
         ? comLugar.where((l) => l.abertaEm(agora)).toList()
         : comLugar;

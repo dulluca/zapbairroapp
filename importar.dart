@@ -2,12 +2,14 @@
 //   "lojistas"   -> colecao 'comercios'
 //   "emergencia" -> colecao 'emergencias'
 //   "avisos"     -> colecao 'avisos'
+//   "territorios"-> colecao 'territorios'
 //
 // Sem argumentos importa as tres listas:
 //   dart run importar.dart
 //
 // Com argumentos importa so as listas pedidas, sem encostar nas outras:
 //   dart run importar.dart emergencia avisos
+//   dart run importar.dart territorios
 //
 // Cada lista importada e apagada e regravada, entao o arquivo e sempre a
 // verdade: o que voce tirar dele some do app. As listas que voce NAO pedir
@@ -39,11 +41,14 @@ const List<_Bloco> _blocos = [
   _Bloco('lojistas', 'comercios', 'nome', _pegarLojistas),
   _Bloco('emergencia', 'emergencias', 'nome', _pegarEmergencia),
   _Bloco('avisos', 'avisos', 'titulo', _pegarAvisos),
+  _Bloco('territorios', 'territorios', 'nome', _pegarTerritorios),
 ];
 
 List<Map<String, dynamic>> _pegarLojistas(ConteudoZapBairro c) => c.lojistas;
 List<Map<String, dynamic>> _pegarEmergencia(ConteudoZapBairro c) => c.emergencia;
 List<Map<String, dynamic>> _pegarAvisos(ConteudoZapBairro c) => c.avisos;
+List<Map<String, dynamic>> _pegarTerritorios(ConteudoZapBairro c) =>
+    c.territorios;
 
 Future<void> _limpar(String colecao) async {
   print('🧹 Limpando a coleção "$colecao"...');
@@ -136,7 +141,7 @@ void main(List<String> argumentos) async {
     print('❌ Lista(s) que não existem: ${desconhecidas.join(", ")}');
     print(
       '   Use: dart run importar.dart [lojistas] [emergencia] [avisos] '
-      '[--simular]',
+      '[territorios] [--simular]',
     );
     exit(1);
   }

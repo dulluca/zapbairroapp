@@ -4,6 +4,9 @@
 //   - "lojistas"   : os comercios do bairro (colecao 'comercios' no Firestore)
 //   - "emergencia" : telefones uteis do botao EMERGENCIA
 //   - "avisos"     : recados do bairro do botao AVISOS
+//   - "territorios": as bases do ZapBairro (colecao 'territorios'), usadas
+//                    pelo botao Territorio; cada loja aponta para uma pelo
+//                    campo 'territorio'
 //
 // Formato antigo (uma lista solta de lojistas na raiz) continua funcionando:
 // nesse caso emergencia e avisos ficam vazios.
@@ -13,11 +16,13 @@ class ConteudoZapBairro {
   final List<Map<String, dynamic>> lojistas;
   final List<Map<String, dynamic>> emergencia;
   final List<Map<String, dynamic>> avisos;
+  final List<Map<String, dynamic>> territorios;
 
   const ConteudoZapBairro({
     required this.lojistas,
     required this.emergencia,
     required this.avisos,
+    this.territorios = const [],
   });
 }
 
@@ -46,6 +51,7 @@ ConteudoZapBairro lerConteudoZapBairro(String textoJson) {
       lojistas: _lista(raiz['lojistas']),
       emergencia: _lista(raiz['emergencia']),
       avisos: _lista(raiz['avisos']),
+      territorios: _lista(raiz['territorios']),
     );
   }
 

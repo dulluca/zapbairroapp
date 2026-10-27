@@ -8,8 +8,11 @@ import 'coordenadas.dart';
 import 'horario.dart';
 import 'localizacao.dart';
 import 'loja.dart';
+import 'morador.dart';
 import 'servicos.dart';
 import 'tela_mapa.dart';
+import 'telas_territorio.dart';
+import 'territorio.dart';
 
 // Senha de acesso ao painel administrativo (área oculta).
 // >>> TROQUE por uma senha sua. <<<
@@ -45,6 +48,7 @@ void main() async {
   } on FirebaseException catch (e) {
     if (e.code != 'duplicate-app') rethrow;
   }
+  TerritorioService.iniciar();
   runApp(const ZapBairroApp());
 }
 
@@ -77,6 +81,12 @@ class _TelaCategoriasState extends State<TelaCategorias> {
   final TextEditingController _controladorBusca = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _verificarCadastro());
+  }
+
+  @override
   void dispose() {
     _controladorBusca.dispose();
     super.dispose();
@@ -96,8 +106,25 @@ class _TelaCategoriasState extends State<TelaCategorias> {
     );
   }
 
-  // O app abre direto no diretorio: nao ha cadastro, login nem conta em
-  // lugar nenhum, e toda funcao esta disponivel no primeiro toque.
+  // Primeiro acesso: celular com DDD + CEP. O CEP sugere o territorio do
+  // morador com ou sem GPS. No Android e obrigatorio; no iOS da para pular
+  // (ver kCadastroObrigatorio em morador.dart). Nao ha login nem senha.
+  Future<void> _verificarCadastro() async {
+    try {
+      if (!await MoradorService.precisaPedir()) return;
+    } catch (e) {
+      // Sem o plugin de preferencias (testes de widget) nao ha o que pedir.
+      return;
+    }
+    if (!mounted) return;
+    final sugestao = await mostrarCadastroMorador(
+      context,
+      obrigatorio: kCadastroObrigatorio,
+    );
+    if (sugestao != null && mounted) {
+      avisarTerritorioSugerido(context, sugestao);
+    }
+  }
 
   // Botão CONTATO: abre o WhatsApp oficial do ZapBairro.
   void _abrirContato() {
@@ -463,6 +490,7 @@ class _TelaCategoriasState extends State<TelaCategorias> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
+            const BotaoTerritorio(),
             const SizedBox(height: 14),
             _cartaoMapa(),
             const SizedBox(height: 16),
@@ -494,7 +522,13 @@ class _TelaCategoriasState extends State<TelaCategorias> {
                             .where('categoria', isEqualTo: catNome)
                             .get();
 
+                        // So as especialidades que tem loja no territorio
+                        // escolhido (sem territorio, todas).
                         List<String> subcats = snapshot.docs
+                            .where(
+                              (doc) =>
+                                  TerritorioService.lojaVisivel(doc.data()),
+                            )
                             .map(
                               (doc) => (doc.data()['subcategoria'] ?? '')
                                   .toString()
@@ -896,6 +930,17 @@ class _TelaComerciosState extends State<TelaComercios> {
     }
     _comercios = query.snapshots();
     _iniciarLocalizacao();
+    TerritorioService.filtro.addListener(_aoTrocarTerritorio);
+  }
+
+  @override
+  void dispose() {
+    TerritorioService.filtro.removeListener(_aoTrocarTerritorio);
+    super.dispose();
+  }
+
+  void _aoTrocarTerritorio() {
+    if (mounted) setState(() {});
   }
 
   // O pedido de localização do sistema só aparece sozinho quando o morador
@@ -959,6 +1004,7 @@ class _TelaComerciosState extends State<TelaComercios> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
         children: [
+          const ChipTerritorio(),
           FilterChip(
             avatar: _buscandoPosicao
                 ? const SizedBox(
@@ -1033,6 +1079,9 @@ class _TelaComerciosState extends State<TelaComercios> {
           final nomesVistos = <String>{};
           final relevancias = <String, int>{};
           final lojas = <LojaInfo>[];
+          // Lojas que apareceriam em "Todos", para a lista vazia oferecer
+          // a base completa quando o território escolhido não tem nada.
+          var foraDoTerritorio = 0;
 
           for (final doc in docsBrutos) {
             final dados = doc.data() as Map<String, dynamic>;
@@ -1042,6 +1091,12 @@ class _TelaComerciosState extends State<TelaComercios> {
                 .toLowerCase();
 
             if (nomeLoja.isEmpty) continue;
+            // O território vem antes do anti-duplicados: a mesma loja em
+            // duas bases não pode sumir porque a outra base veio primeiro.
+            if (!TerritorioService.lojaVisivel(dados)) {
+              if (relevanciaBusca(dados, palavras) > 0) foraDoTerritorio++;
+              continue;
+            }
             if (!nomesVistos.add(nomeLoja)) continue;
 
             final relevancia = relevanciaBusca(dados, palavras);
@@ -1078,7 +1133,7 @@ class _TelaComerciosState extends State<TelaComercios> {
               _barraDeFiltros(),
               Expanded(
                 child: visiveis.isEmpty
-                    ? _listaVazia(lojas.isNotEmpty)
+                    ? _listaVazia(lojas.isNotEmpty, foraDoTerritorio)
                     : _lista(visiveis, agora),
               ),
             ],
@@ -1088,7 +1143,38 @@ class _TelaComerciosState extends State<TelaComercios> {
     );
   }
 
-  Widget _listaVazia(bool soFaltamAbertas) {
+  Widget _listaVazia(bool soFaltamAbertas, int foraDoTerritorio) {
+    final filtro = TerritorioService.filtro.value;
+    if (!soFaltamAbertas && filtro != null && foraDoTerritorio > 0) {
+      final oQue = _buscando
+          ? 'para "$_termo"'
+          : 'em ${widget.subcategoriaNome ?? widget.categoriaNome}';
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Nada $oQue no território ${filtro.rotulo}.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green[700],
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.public),
+                label: const Text('Ver em todos os territórios'),
+                onPressed: () => TerritorioService.escolher(null),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final String texto;
     if (soFaltamAbertas) {
       texto = 'Nenhuma loja desta lista está aberta agora.';
@@ -2747,7 +2833,9 @@ class TelaEmergencia extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          final contatos = snapshot.data ?? [];
+          final contatos = (snapshot.data ?? [])
+              .where(TerritorioService.itemVisivel)
+              .toList();
           if (contatos.isEmpty) {
             return const _ListaVazia(
               Icons.health_and_safety_outlined,
@@ -2848,7 +2936,9 @@ class TelaAvisos extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          final avisos = snapshot.data ?? [];
+          final avisos = (snapshot.data ?? [])
+              .where(TerritorioService.itemVisivel)
+              .toList();
           if (avisos.isEmpty) {
             return const _ListaVazia(
               Icons.campaign_outlined,

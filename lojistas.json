@@ -1,10 +1,11 @@
 {
-  "_leia_me": "Fonte de tudo que aparece no app. Edite aqui e rode: dart run importar.dart",
+  "_leia_me": "Fonte de tudo que aparece no app. Edite aqui e rode: dart run importar.dart <lista> (lojistas, emergencia, avisos, territorios)",
   "_como_editar": {
     "emergencia": "Botao UTILIDADES/EMERGENCIAS (canto esquerdo do topo). Campos: secao (titulo do grupo na tela), nome, descricao, telefone, ordem (1 = aparece primeiro). Telefone vazio = aparece na lista sem o botao de ligar.",
     "avisos": "Botao AVISOS COMUNITARIOS (canto direito do topo). Campos: secao, titulo, mensagem, data no formato AAAA-MM-DD, ordem. A data pode ficar vazia; entre avisos da mesma ordem, o mais novo aparece primeiro.",
-    "lojistas": "Os comercios do bairro. Campos: categoria, subcategoria, nome, descricao, endereco, localizacao (coordenada copiada do Google Maps, ex.: -1.37542, -48.40123), seg, ter, qua, qui, sex, sab, dom (horario de cada dia, ex.: 08:00-12:00 e 14:00-18:00; vazio = fechado; todos os dias vazios = 'Horario nao informado'), entrega, telefone, telefone2. O campo horario (texto) so serve para a versao 1.0 do app, que ainda esta nas lojas.",
-    "atencao": "O importar.dart apaga e regrava as tres listas: o que voce tirar daqui some do app."
+    "lojistas": "Os comercios do bairro. Campos: categoria, subcategoria, nome, descricao, endereco, localizacao (coordenada copiada do Google Maps, ex.: -1.37542, -48.40123), seg, ter, qua, qui, sex, sab, dom (horario de cada dia, ex.: 08:00-12:00 e 14:00-18:00; vazio = fechado; todos os dias vazios = 'Horario nao informado'), entrega, telefone, telefone2, territorio (id do territorio da lista territorios; varios separados por virgula se a loja atende mais de uma base; vazio = so aparece em Todos). O campo horario (texto) so serve para a versao 1.0 do app, que ainda esta nas lojas.",
+    "territorios": "Botao TERRITORIO (tela inicial e lista). Cada base do ZapBairro, com um parceiro por localidade. Campos: id (curto, sem espaco nem acento, ex.: maguari-tenone; e o que vai no campo territorio das lojas), nome (como aparece no app), tipo (local = um ou mais bairros; cidade = a cidade inteira, e suas lojas aparecem em todo bairro da cidade), cidade, uf, bairros (como os Correios escrevem, separados por virgula), ceps (comeco dos CEPs do territorio, ex.: 66820, 66823), localizacao (centro, copiado do Google Maps), raio_km (ate onde o GPS considera o morador dentro), parceiro, ordem. O CEP do cadastro do morador indica o territorio dele sem GPS.",
+    "atencao": "O importar.dart apaga e regrava as listas importadas: o que voce tirar daqui some do app."
   },
   "emergencia": [
     {
@@ -164,6 +165,21 @@
       "ordem": 14
     }
   ],
+  "territorios": [
+    {
+      "id": "maguari-tenone",
+      "nome": "Maguari / Tenoné",
+      "tipo": "local",
+      "cidade": "Belém",
+      "uf": "PA",
+      "bairros": "Coqueiro, Tenoné",
+      "ceps": "66820, 66823",
+      "localizacao": "-1.33186, -48.44317",
+      "raio_km": 2,
+      "parceiro": "",
+      "ordem": 1
+    }
+  ],
   "lojistas": [
     {
       "categoria": "Alimentação",
@@ -182,7 +198,8 @@
       "dom": "08:00-14:30",
       "entrega": "Grátis",
       "telefone": 5591985517963,
-      "telefone2": 5591985573574
+      "telefone2": 5591985573574,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -201,7 +218,8 @@
       "dom": "09:00-14:00",
       "entrega": "Grátis",
       "telefone": 5591982790105,
-      "telefone2": 5591982790105
+      "telefone2": 5591982790105,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -220,7 +238,8 @@
       "dom": "08:00-20:00",
       "entrega": "Grátis",
       "telefone": 5591981375217,
-      "telefone2": 5591984937608
+      "telefone2": 5591984937608,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -239,7 +258,8 @@
       "dom": "08:00-14:30 e 15:00-18:00",
       "entrega": "Grátis",
       "telefone": 5591991568351,
-      "telefone2": 5591991568351
+      "telefone2": 5591991568351,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -258,7 +278,8 @@
       "dom": "09:00-18:00",
       "entrega": "Grátis",
       "telefone": 5591988341388,
-      "telefone2": 5591988341388
+      "telefone2": 5591988341388,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -277,7 +298,8 @@
       "dom": "08:00-14:00",
       "entrega": "Grátis",
       "telefone": 5591984196884,
-      "telefone2": 5591984196884
+      "telefone2": 5591984196884,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -296,7 +318,8 @@
       "dom": "11:00-15:00",
       "entrega": "A combinar",
       "telefone": 5591989828407,
-      "telefone2": 5591987440555
+      "telefone2": 5591987440555,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -315,7 +338,8 @@
       "dom": "09:00-20:30",
       "entrega": "Grátis",
       "telefone": 5591993362048,
-      "telefone2": 5591993362048
+      "telefone2": 5591993362048,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -333,8 +357,9 @@
       "sab": "08:00-13:00 e 17:00-22:00",
       "dom": "08:00-13:00 e 17:00-22:00",
       "entrega": "A combinar",
-      "telefone": 5591992197917,
-      "telefone2": 5591982983276
+      "telefone": 5591985761570,
+      "telefone2": 5591982983276,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -353,7 +378,8 @@
       "dom": "09:30-14:00",
       "entrega": "A combinar",
       "telefone": 5591986022636,
-      "telefone2": 5591986022636
+      "telefone2": 5591986022636,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -372,7 +398,8 @@
       "dom": "09:00-14:00",
       "entrega": "A combinar",
       "telefone": 5591984209741,
-      "telefone2": 5591984209741
+      "telefone2": 5591984209741,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -391,7 +418,8 @@
       "dom": "19:00-01:00",
       "entrega": "A combinar",
       "telefone": 5591983821066,
-      "telefone2": 5591983821066
+      "telefone2": 5591983821066,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -410,7 +438,8 @@
       "dom": "08:00-14:30 e 18:00-22:00",
       "entrega": "A combinar",
       "telefone": 5591981561286,
-      "telefone2": 5591981561286
+      "telefone2": 5591981561286,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -429,7 +458,8 @@
       "dom": "08:00-14:00 e 16:00-19:00",
       "entrega": "A combinar",
       "telefone": 5591981664252,
-      "telefone2": 5591985691057
+      "telefone2": 5591985691057,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -448,7 +478,8 @@
       "dom": "10:00-14:00",
       "entrega": "Taxa fixa R$5,00",
       "telefone": 5591981158026,
-      "telefone2": 5591981158026
+      "telefone2": 5591981158026,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -467,7 +498,8 @@
       "dom": "08:00-18:00",
       "entrega": "A combinar",
       "telefone": 5591984892575,
-      "telefone2": 5591984892575
+      "telefone2": 5591984892575,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -486,7 +518,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591989961552,
-      "telefone2": 5591989961552
+      "telefone2": 5591989961552,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -505,7 +538,8 @@
       "dom": "15:00-24:00",
       "entrega": "Grátis",
       "telefone": 5591982544765,
-      "telefone2": 5591982482013
+      "telefone2": 5591982482013,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -524,7 +558,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591984376091,
-      "telefone2": 5591993866797
+      "telefone2": 5591993866797,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -543,7 +578,8 @@
       "dom": "19:00-24:00",
       "entrega": "Grátis",
       "telefone": 5591980752512,
-      "telefone2": 5591980752512
+      "telefone2": 5591980752512,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -562,7 +598,8 @@
       "dom": "07:30-12:30 e 15:30-19:30",
       "entrega": "Grátis",
       "telefone": 5591980241242,
-      "telefone2": 5591999659735
+      "telefone2": 5591999659735,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -581,7 +618,8 @@
       "dom": "08:00-18:00",
       "entrega": "A combinar",
       "telefone": 5591984892575,
-      "telefone2": 5591984892575
+      "telefone2": 5591984892575,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -600,7 +638,8 @@
       "dom": "08:00-20:00",
       "entrega": "A combinar",
       "telefone": 5591996298926,
-      "telefone2": 5591996298926
+      "telefone2": 5591996298926,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -619,7 +658,8 @@
       "dom": "08:00-12:00 e 16:00-18:00",
       "entrega": "Presencial",
       "telefone": 5591987672816,
-      "telefone2": 5591980642027
+      "telefone2": 5591980642027,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -638,7 +678,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591982104525,
-      "telefone2": 5591989342089
+      "telefone2": 5591989342089,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -657,7 +698,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 559181990468,
-      "telefone2": 5591982831474
+      "telefone2": 5591982831474,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -676,7 +718,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591981030557,
-      "telefone2": 5591981030557
+      "telefone2": 5591981030557,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -695,7 +738,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591992245200,
-      "telefone2": 5591992245200
+      "telefone2": 5591992245200,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -714,7 +758,8 @@
       "dom": "16:00-23:00",
       "entrega": "Taxa de 5,00",
       "telefone": 5591986303177,
-      "telefone2": 5591988114944
+      "telefone2": 5591988114944,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -733,7 +778,8 @@
       "dom": "",
       "entrega": "Grátis - pedido mínimo",
       "telefone": 5591998083247,
-      "telefone2": 5591981247374
+      "telefone2": 5591981247374,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -752,7 +798,8 @@
       "dom": "11:00-15:00",
       "entrega": "Grátis",
       "telefone": 5591920039460,
-      "telefone2": 5591981167661
+      "telefone2": 5591981167661,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -771,7 +818,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591999194169,
-      "telefone2": 5591999194169
+      "telefone2": 5591999194169,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -790,7 +838,8 @@
       "dom": "08:00-14:00 e 16:00-23:00",
       "entrega": "A combinar",
       "telefone": 5591993313312,
-      "telefone2": 5591992063235
+      "telefone2": 5591992063235,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -809,7 +858,8 @@
       "dom": "",
       "entrega": "Grátis no Satélite, a combinar em outras localidades",
       "telefone": 5591981175829,
-      "telefone2": 5591981175829
+      "telefone2": 5591981175829,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Alimentação",
@@ -828,7 +878,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -847,7 +898,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591989706511,
-      "telefone2": 5591981125733
+      "telefone2": 5591981125733,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -866,7 +918,8 @@
       "dom": "08:30-12:30 e 15:30-19:00",
       "entrega": "A combinar",
       "telefone": 5591974005388,
-      "telefone2": 5591974005388
+      "telefone2": 5591974005388,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -885,7 +938,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591988380178,
-      "telefone2": 5591982671078
+      "telefone2": 5591982671078,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -904,7 +958,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591982971179,
-      "telefone2": 5591982971179
+      "telefone2": 5591982971179,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -923,7 +978,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591987211366,
-      "telefone2": 5591987211366
+      "telefone2": 5591987211366,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -942,7 +998,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591986226516,
-      "telefone2": 5591986226516
+      "telefone2": 5591986226516,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -961,7 +1018,8 @@
       "dom": "",
       "entrega": "Trabalhamos com agendamento",
       "telefone": 5591980416613,
-      "telefone2": 5591980416613
+      "telefone2": 5591980416613,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -980,7 +1038,8 @@
       "dom": "",
       "entrega": "Deslocamento de veículos grátis",
       "telefone": 5591992620820,
-      "telefone2": 5591980410647
+      "telefone2": 5591980410647,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -999,7 +1058,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591983821066,
-      "telefone2": 5591983951724
+      "telefone2": 5591983951724,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1018,7 +1078,8 @@
       "dom": "",
       "entrega": "Deslocamento de veículos grátis",
       "telefone": 5591981610616,
-      "telefone2": 5591988852617
+      "telefone2": 5591988852617,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1037,7 +1098,8 @@
       "dom": "",
       "entrega": "Serviço de deslocamento grátis",
       "telefone": 5591985780809,
-      "telefone2": 5591985780809
+      "telefone2": 5591985780809,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1056,7 +1118,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981040240,
-      "telefone2": 5591981040240
+      "telefone2": 5591981040240,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1075,7 +1138,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591984157385,
-      "telefone2": 5591984157385
+      "telefone2": 5591984157385,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1094,7 +1158,8 @@
       "dom": "",
       "entrega": "Serviço de deslocamento grátis",
       "telefone": 5591985894633,
-      "telefone2": 5591985894633
+      "telefone2": 5591985894633,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1113,7 +1178,8 @@
       "dom": "",
       "entrega": "Fazemos serviços a domicílio",
       "telefone": 5591980257415,
-      "telefone2": 5591980257415
+      "telefone2": 5591980257415,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1132,7 +1198,8 @@
       "dom": "08:30-18:00",
       "entrega": "Deslocamento grátis",
       "telefone": 5591982279141,
-      "telefone2": 5591982279141
+      "telefone2": 5591982279141,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Automotivo",
@@ -1151,7 +1218,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981177950,
-      "telefone2": 5591981177950
+      "telefone2": 5591981177950,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1170,7 +1238,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591992234219,
-      "telefone2": 5591992234219
+      "telefone2": 5591992234219,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1189,7 +1258,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981064391,
-      "telefone2": 5591981064391
+      "telefone2": 5591981064391,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1208,7 +1278,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981059195,
-      "telefone2": 5591981059195
+      "telefone2": 5591981059195,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1227,7 +1298,8 @@
       "dom": "08:00-20:00",
       "entrega": "Presencial",
       "telefone": 5591987640325,
-      "telefone2": 5591993954210
+      "telefone2": 5591993954210,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1246,7 +1318,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591997207744,
-      "telefone2": 5591997207744
+      "telefone2": 5591997207744,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1265,7 +1338,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1284,7 +1358,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591982956890,
-      "telefone2": 5591982956890
+      "telefone2": 5591982956890,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1303,7 +1378,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1322,7 +1398,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591985344861,
-      "telefone2": 5591985344861
+      "telefone2": 5591985344861,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1341,7 +1418,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591982165540,
-      "telefone2": 5591982165540
+      "telefone2": 5591982165540,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1360,7 +1438,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591989194847,
-      "telefone2": 5591982153650
+      "telefone2": 5591982153650,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1379,7 +1458,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591983094124,
-      "telefone2": 5591983094124
+      "telefone2": 5591983094124,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1398,7 +1478,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981221531,
-      "telefone2": 5591981004939
+      "telefone2": 5591981004939,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Beleza & Estética",
@@ -1417,7 +1498,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591980537927,
-      "telefone2": 5591980537927
+      "telefone2": 5591980537927,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1436,7 +1518,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1455,7 +1538,8 @@
       "dom": "08:00-20:00",
       "entrega": "Grátis",
       "telefone": 5591989924945,
-      "telefone2": 5591989924945
+      "telefone2": 5591989924945,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1474,7 +1558,8 @@
       "dom": "08:00-18:00",
       "entrega": "Grátis",
       "telefone": 5591987382846,
-      "telefone2": 5591987382846
+      "telefone2": 5591987382846,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1493,7 +1578,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591998146687,
-      "telefone2": 5591998146687
+      "telefone2": 5591998146687,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1512,7 +1598,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591984462585,
-      "telefone2": 5591984462585
+      "telefone2": 5591984462585,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1531,7 +1618,8 @@
       "dom": "06:30-21:30",
       "entrega": "A combinar",
       "telefone": 5591982458228,
-      "telefone2": 5591982458228
+      "telefone2": 5591982458228,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1550,7 +1638,8 @@
       "dom": "07:00-12:30 e 15:00-18:00",
       "entrega": "Presencial",
       "telefone": 5591991954426,
-      "telefone2": 5591991954426
+      "telefone2": 5591991954426,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1569,7 +1658,8 @@
       "dom": "07:00-12:30 e 16:00-22:00",
       "entrega": "Grátis",
       "telefone": 5591983048535,
-      "telefone2": 5591983048535
+      "telefone2": 5591983048535,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1588,7 +1678,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1607,7 +1698,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1626,7 +1718,8 @@
       "dom": "06:30-23:30",
       "entrega": "A combinar",
       "telefone": 5591987445180,
-      "telefone2": 5591984337572
+      "telefone2": 5591984337572,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1645,7 +1738,8 @@
       "dom": "07:30-13:00",
       "entrega": "Grátis no Satélite",
       "telefone": 5591982281991,
-      "telefone2": 5591982281991
+      "telefone2": 5591982281991,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Comércio",
@@ -1664,7 +1758,8 @@
       "dom": "08:00-13:00",
       "entrega": "A combinar",
       "telefone": 5591980126508,
-      "telefone2": 5591980126508
+      "telefone2": 5591980126508,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1683,7 +1778,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591993743839,
-      "telefone2": 5591993743839
+      "telefone2": 5591993743839,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1702,7 +1798,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591998092713,
-      "telefone2": 5591998092713
+      "telefone2": 5591998092713,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1721,7 +1818,8 @@
       "dom": "08:30-12:30",
       "entrega": "Presencial",
       "telefone": 5591988341327,
-      "telefone2": 5591988341327
+      "telefone2": 5591988341327,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1740,7 +1838,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591989709043,
-      "telefone2": 5591980589892
+      "telefone2": 5591980589892,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1759,7 +1858,8 @@
       "dom": "08:00-12:00 e 14:00-18:00",
       "entrega": "Grátis",
       "telefone": 5591980262984,
-      "telefone2": 5591985052882
+      "telefone2": 5591985052882,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1778,7 +1878,8 @@
       "dom": "08:00-12:00",
       "entrega": "A combinar",
       "telefone": 5591980615419,
-      "telefone2": 5591980615419
+      "telefone2": 5591980615419,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1797,7 +1898,8 @@
       "dom": "08:00-13:00",
       "entrega": "Grátis",
       "telefone": 5591980124574,
-      "telefone2": 5591982173065
+      "telefone2": 5591982173065,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1816,7 +1918,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1835,7 +1938,8 @@
       "dom": "",
       "entrega": "Visita para orçamento",
       "telefone": 5591989693108,
-      "telefone2": 5591989693108
+      "telefone2": 5591989693108,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1854,7 +1958,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591982705270,
-      "telefone2": 5591985066191
+      "telefone2": 5591985066191,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Construção",
@@ -1873,7 +1978,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1892,7 +1998,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5511975253343,
-      "telefone2": 5511975253343
+      "telefone2": 5511975253343,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1911,7 +2018,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591999790283,
-      "telefone2": 5591999790283
+      "telefone2": 5591999790283,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1930,7 +2038,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1949,7 +2058,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1968,7 +2078,8 @@
       "dom": "08:00-15:00",
       "entrega": "Presencial, treinamento in company (Brigada de incêndio)",
       "telefone": 5591981803131,
-      "telefone2": 5591984191930
+      "telefone2": 5591984191930,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -1987,7 +2098,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -2006,7 +2118,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591986090108,
-      "telefone2": 5591986090108
+      "telefone2": 5591986090108,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -2025,7 +2138,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -2044,7 +2158,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591988458745,
-      "telefone2": 5591985089715
+      "telefone2": 5591985089715,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -2063,7 +2178,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591999233088,
-      "telefone2": 5591999233088
+      "telefone2": 5591999233088,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Educação",
@@ -2082,7 +2198,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981569155,
-      "telefone2": 5591981569155
+      "telefone2": 5591981569155,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Imobiliárias",
@@ -2101,7 +2218,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2120,7 +2238,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2139,7 +2258,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2158,7 +2278,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591986379770,
-      "telefone2": 5591986379770
+      "telefone2": 5591986379770,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2177,7 +2298,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591986090108,
-      "telefone2": 5591986090108
+      "telefone2": 5591986090108,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2196,7 +2318,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591981979990,
-      "telefone2": 5591991550828
+      "telefone2": 5591991550828,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2215,7 +2338,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2234,7 +2358,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2253,7 +2378,8 @@
       "dom": "",
       "entrega": "Retirada no local",
       "telefone": 5591982229235,
-      "telefone2": 5591982229235
+      "telefone2": 5591982229235,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Lazer & Eventos",
@@ -2272,7 +2398,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591980558409,
-      "telefone2": 5591980558409
+      "telefone2": 5591980558409,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2291,7 +2418,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591982894520,
-      "telefone2": 5591991970115
+      "telefone2": 5591991970115,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2310,7 +2438,8 @@
       "dom": "08:00-13:00 e 16:00-20:30",
       "entrega": "Grátis",
       "telefone": 5591982591874,
-      "telefone2": 5591982591874
+      "telefone2": 5591982591874,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2329,7 +2458,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591999590654,
-      "telefone2": 5591999590654
+      "telefone2": 5591999590654,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2348,7 +2478,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591985882734,
-      "telefone2": 5591985882734
+      "telefone2": 5591985882734,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2367,7 +2498,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591980162609,
-      "telefone2": 5591981950755
+      "telefone2": 5591981950755,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2386,7 +2518,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2405,7 +2538,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591988601909,
-      "telefone2": 5591980967442
+      "telefone2": 5591980967442,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2424,7 +2558,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591983604985,
-      "telefone2": 5591985817948
+      "telefone2": 5591985817948,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2443,7 +2578,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 55919982407520,
-      "telefone2": 55919982407520
+      "telefone2": 55919982407520,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2462,7 +2598,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591982095500,
-      "telefone2": 5591982095500
+      "telefone2": 5591982095500,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2481,7 +2618,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591984597897,
-      "telefone2": 5591984597897
+      "telefone2": 5591984597897,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2500,7 +2638,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591984986533,
-      "telefone2": 5591984986533
+      "telefone2": 5591984986533,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Moda & Acessórios",
@@ -2519,7 +2658,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591982992284,
-      "telefone2": 5591982992284
+      "telefone2": 5591982992284,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2538,7 +2678,8 @@
       "dom": "",
       "entrega": "Taxi pet",
       "telefone": 5591998292115,
-      "telefone2": 5591998292115
+      "telefone2": 5591998292115,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2557,7 +2698,8 @@
       "dom": "",
       "entrega": "Taxi pet",
       "telefone": 5591980170771,
-      "telefone2": 5591980170771
+      "telefone2": 5591980170771,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2576,7 +2718,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2595,7 +2738,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2614,7 +2758,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2633,7 +2778,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591984865320,
-      "telefone2": 5591984865320
+      "telefone2": 5591984865320,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2652,7 +2798,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591988679924,
-      "telefone2": 5591988679924
+      "telefone2": 5591988679924,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Pet Shop",
@@ -2671,7 +2818,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2690,7 +2838,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591990233088,
-      "telefone2": 5591990233088
+      "telefone2": 5591990233088,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2709,7 +2858,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591920030595,
-      "telefone2": 5591920030595
+      "telefone2": 5591920030595,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2728,7 +2878,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591984986533,
-      "telefone2": 5591984986533
+      "telefone2": 5591984986533,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2747,7 +2898,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2766,7 +2918,8 @@
       "dom": "",
       "entrega": "Coleta a domicílio",
       "telefone": 5591980444602,
-      "telefone2": 5591982891650
+      "telefone2": 5591982891650,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2785,7 +2938,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591992037278,
-      "telefone2": 5591981161542
+      "telefone2": 5591981161542,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2804,7 +2958,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591988945194,
-      "telefone2": 5591988945194
+      "telefone2": 5591988945194,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2823,7 +2978,8 @@
       "dom": "",
       "entrega": "ENTRE EM CONTATO",
       "telefone": 5591985554004,
-      "telefone2": 5591985554004
+      "telefone2": 5591985554004,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2842,7 +2998,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591982066599,
-      "telefone2": 5591982066599
+      "telefone2": 5591982066599,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2861,7 +3018,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591998205768,
-      "telefone2": 5591998205768
+      "telefone2": 5591998205768,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2880,7 +3038,8 @@
       "dom": "08:00-12:30",
       "entrega": "A combinar",
       "telefone": 5591984363028,
-      "telefone2": 5591984363028
+      "telefone2": 5591984363028,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2899,7 +3058,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591981602083,
-      "telefone2": 5591982126905
+      "telefone2": 5591982126905,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2918,7 +3078,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591988527686,
-      "telefone2": 5591987330402
+      "telefone2": 5591987330402,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2937,7 +3098,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591981405856,
-      "telefone2": 5591981029147
+      "telefone2": 5591981029147,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2956,7 +3118,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591985017611,
-      "telefone2": 5591985017611
+      "telefone2": 5591985017611,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2975,7 +3138,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591998165560,
-      "telefone2": 5591998165560
+      "telefone2": 5591998165560,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -2994,7 +3158,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591989025977,
-      "telefone2": 5591989025977
+      "telefone2": 5591989025977,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3013,7 +3178,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591999651309,
-      "telefone2": 5591999651309
+      "telefone2": 5591999651309,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3032,7 +3198,8 @@
       "dom": "24h",
       "entrega": "Online",
       "telefone": 5591981044248,
-      "telefone2": 5591981044248
+      "telefone2": 5591981044248,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3051,7 +3218,8 @@
       "dom": "",
       "entrega": "Fazemos entregas a combinar",
       "telefone": 5591985057159,
-      "telefone2": 5591985057159
+      "telefone2": 5591985057159,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3070,7 +3238,8 @@
       "dom": "08:00-12:00",
       "entrega": "Grátis no Satélite (a combinar nas demais localidades)",
       "telefone": 5591985198484,
-      "telefone2": 5591985198484
+      "telefone2": 5591985198484,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3089,7 +3258,8 @@
       "dom": "",
       "entrega": "Orçamento grátis",
       "telefone": 5591980460161,
-      "telefone2": 5591980460161
+      "telefone2": 5591980460161,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Saúde & Bem-estar",
@@ -3108,7 +3278,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591983252891,
-      "telefone2": 5591983252891
+      "telefone2": 5591983252891,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3127,7 +3298,8 @@
       "dom": "08:00-18:00",
       "entrega": "Atende a domicílio",
       "telefone": 5591992969462,
-      "telefone2": 5591992969462
+      "telefone2": 5591992969462,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3146,7 +3318,8 @@
       "dom": "",
       "entrega": "Online e presencial",
       "telefone": 5591985846229,
-      "telefone2": 5591985846229
+      "telefone2": 5591985846229,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3165,7 +3338,8 @@
       "dom": "",
       "entrega": "Online e presencial",
       "telefone": 5591988153648,
-      "telefone2": 5591988153648
+      "telefone2": 5591988153648,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3184,7 +3358,8 @@
       "dom": "",
       "entrega": "Visita ao cliente",
       "telefone": 5591983306746,
-      "telefone2": 5591983306746
+      "telefone2": 5591983306746,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3203,7 +3378,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591983154088,
-      "telefone2": 5591983154088
+      "telefone2": 5591983154088,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3222,7 +3398,8 @@
       "dom": "",
       "entrega": "Retira e entrega grátis",
       "telefone": 5591985118282,
-      "telefone2": 5591989290909
+      "telefone2": 5591989290909,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3241,7 +3418,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591984939361,
-      "telefone2": 5591981495607
+      "telefone2": 5591981495607,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3260,7 +3438,8 @@
       "dom": "08:00-13:00",
       "entrega": "A combinar",
       "telefone": 5591983481053,
-      "telefone2": 5591993138011
+      "telefone2": 5591993138011,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3279,7 +3458,8 @@
       "dom": "",
       "entrega": "Pesencial",
       "telefone": 5591981988787,
-      "telefone2": 5591998098504
+      "telefone2": 5591998098504,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3298,7 +3478,8 @@
       "dom": "",
       "entrega": "Domicílio",
       "telefone": 5591985904444,
-      "telefone2": 5591985904444
+      "telefone2": 5591985904444,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3317,7 +3498,8 @@
       "dom": "09:00-13:00",
       "entrega": "Presencial",
       "telefone": 5591998200362,
-      "telefone2": 5591998200362
+      "telefone2": 5591998200362,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3336,7 +3518,8 @@
       "dom": "",
       "entrega": "A combinar",
       "telefone": 5591985993222,
-      "telefone2": 5591992927245
+      "telefone2": 5591992927245,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3355,7 +3538,8 @@
       "dom": "",
       "entrega": "Serviço a domicílio",
       "telefone": 5591981917904,
-      "telefone2": 5591981917904
+      "telefone2": 5591981917904,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3374,7 +3558,8 @@
       "dom": "09:00-22:00",
       "entrega": "Online",
       "telefone": 5591999811179,
-      "telefone2": 5591999811179
+      "telefone2": 5591999811179,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3393,7 +3578,8 @@
       "dom": "24h",
       "entrega": "Online",
       "telefone": 5591988902168,
-      "telefone2": 5591989397090
+      "telefone2": 5591989397090,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3412,7 +3598,8 @@
       "dom": "",
       "entrega": "Grátis",
       "telefone": 5591980732880,
-      "telefone2": 5591980732880
+      "telefone2": 5591980732880,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3431,7 +3618,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591981791319,
-      "telefone2": 5591981791319
+      "telefone2": 5591981791319,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3450,7 +3638,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591981791319,
-      "telefone2": 5591981791319
+      "telefone2": 5591981791319,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3469,7 +3658,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591980707946,
-      "telefone2": 5591980707946
+      "telefone2": 5591980707946,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3488,7 +3678,8 @@
       "dom": "08:00-18:00",
       "entrega": "Atende a domicílio",
       "telefone": 5591920066428,
-      "telefone2": 5591920066428
+      "telefone2": 5591920066428,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3507,7 +3698,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591982329042,
-      "telefone2": 5591982329042
+      "telefone2": 5591982329042,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3526,7 +3718,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591981715904,
-      "telefone2": 5591981715904
+      "telefone2": 5591981715904,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3545,7 +3738,8 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591987211366,
-      "telefone2": 5591987211366
+      "telefone2": 5591987211366,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3564,7 +3758,28 @@
       "dom": "",
       "entrega": "Atende a domicílio",
       "telefone": 5591980214621,
-      "telefone2": 5591980214621
+      "telefone2": 5591980214621,
+      "territorio": "maguari-tenone"
+    },
+    {
+      "categoria": "Serviços",
+      "subcategoria": "Pedreiro/Encanador  Eletricista / Pintor  Carpinteiro...",
+      "nome": "DIST INDUSTRIAL - Elétrica Oliveira (Eletricista particular)",
+      "descricao": "Instalação e manutenção elétrica em geral, predial, comercial e residencial",
+      "endereco": "Rua Boa União - Distrito Industrial",
+      "localizacao": "-1.3345120245711946, -48.36384980442735",
+      "horario": "Segunda a sábado das 8h às 18h",
+      "seg": "08:00-18:00",
+      "ter": "08:00-18:00",
+      "qua": "08:00-18:00",
+      "qui": "08:00-18:00",
+      "sex": "08:00-18:00",
+      "sab": "08:00-18:00",
+      "dom": "",
+      "entrega": "Atende a domicílio",
+      "telefone": 5591988897197,
+      "telefone2": 5591988897197,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3583,7 +3798,8 @@
       "dom": "",
       "entrega": "Presencial e domicílio",
       "telefone": 5591981862500,
-      "telefone2": 5591982403012
+      "telefone2": 5591982403012,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3602,7 +3818,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591982585399,
-      "telefone2": 5591982585399
+      "telefone2": 5591982585399,
+      "territorio": "maguari-tenone"
     },
     {
       "categoria": "Serviços",
@@ -3621,7 +3838,8 @@
       "dom": "",
       "entrega": "Presencial",
       "telefone": 5591985076018,
-      "telefone2": 5591985076018
+      "telefone2": 5591985076018,
+      "territorio": "maguari-tenone"
     }
   ]
 }
