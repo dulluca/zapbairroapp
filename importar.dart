@@ -23,6 +23,7 @@
 //   dart run importar.dart lojistas --simular
 import 'package:firedart/firedart.dart';
 import 'package:zapbairro/conteudo_json.dart';
+import 'package:zapbairro/negocio.dart';
 import 'package:zapbairro/visitas_importacao.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -45,16 +46,18 @@ const List<_Bloco> _blocos = [
 ];
 
 List<Map<String, dynamic>> _pegarLojistas(ConteudoZapBairro c) => c.lojistas;
-List<Map<String, dynamic>> _pegarEmergencia(ConteudoZapBairro c) => c.emergencia;
+List<Map<String, dynamic>> _pegarEmergencia(ConteudoZapBairro c) =>
+    c.emergencia;
 List<Map<String, dynamic>> _pegarAvisos(ConteudoZapBairro c) => c.avisos;
 List<Map<String, dynamic>> _pegarTerritorios(ConteudoZapBairro c) =>
     c.territorios;
 
-Future<void> _limpar(String colecao) async {
+Future<void> _limpar(String colecao, {Set<String> manter = const {}}) async {
   print('🧹 Limpando a coleção "$colecao"...');
   try {
     final antigos = await Firestore.instance.collection(colecao).get();
     for (var doc in antigos) {
+      if (manter.contains(doc.id)) continue;
       await Firestore.instance.collection(colecao).document(doc.id).delete();
     }
     print('✨ Coleção "$colecao" limpa!');
@@ -63,8 +66,12 @@ Future<void> _limpar(String colecao) async {
   }
 }
 
-Future<void> _enviar(_Bloco bloco, List<Map<String, dynamic>> itens) async {
-  await _limpar(bloco.colecao);
+Future<void> _enviar(
+  _Bloco bloco,
+  List<Map<String, dynamic>> itens, {
+  Set<String> manter = const {},
+}) async {
+  await _limpar(bloco.colecao, manter: manter);
   print('📦 Enviando ${itens.length} registro(s) para "${bloco.colecao}".');
   for (var item in itens) {
     try {
@@ -104,7 +111,27 @@ Future<void> _importarLojistas(
   final backup = await _salvarBackup(bloco.colecao, antigos);
   print('💾 Backup de ${antigos.length} comércio(s) em $backup');
 
-  final resultado = devolverVisitas(antigos.map((d) => d.map), itens);
+  // Negócios aprovados pelo app (autocadastro) só existem no Firestore: os
+  // que ainda não estão na planilha ficam como estão (mesmo id, visitas e
+  // tudo). Quando a equipe passa o negócio para a planilha, vale a linha dela.
+  final manter = autocadastrosAManter({
+    for (final d in antigos) d.id: d.map,
+  }, itens);
+  if (manter.isNotEmpty) {
+    print(
+      '🏪 ${manter.length} negócio(s) cadastrado(s) pelo app ficam no '
+      'Firestore (não estão no lojistas.json):',
+    );
+    for (final d in antigos.where((d) => manter.contains(d.id))) {
+      print('   • ${d.map['nome']}');
+    }
+    print('   Para editar um deles pela planilha, copie a linha para lá.');
+  }
+
+  final resultado = devolverVisitas(
+    antigos.where((d) => !manter.contains(d.id)).map((d) => d.map),
+    itens,
+  );
   print(
     '👣 Visitas: ${resultado.totalAntes} no Firestore, '
     '${resultado.totalDevolvido} devolvidas às lojas.',
@@ -120,7 +147,7 @@ Future<void> _importarLojistas(
     print('🔎 Simulação: nada foi gravado em "${bloco.colecao}".');
     return;
   }
-  await _enviar(bloco, resultado.lojas);
+  await _enviar(bloco, resultado.lojas, manter: manter);
 }
 
 void main(List<String> argumentos) async {
@@ -134,9 +161,7 @@ void main(List<String> argumentos) async {
 
   // Sem argumento = tudo. Com argumento = so as listas pedidas.
   final pedidas = args.map((a) => a.trim().toLowerCase()).toSet();
-  final desconhecidas = pedidas.difference(
-    _blocos.map((b) => b.chave).toSet(),
-  );
+  final desconhecidas = pedidas.difference(_blocos.map((b) => b.chave).toSet());
   if (desconhecidas.isNotEmpty) {
     print('❌ Lista(s) que não existem: ${desconhecidas.join(", ")}');
     print(

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'localizacao.dart';
 import 'morador.dart';
+import 'tela_cadastro_negocio.dart';
 import 'territorio.dart';
 
 // =====================================================================
@@ -106,6 +107,22 @@ class _DialogoCadastroState extends State<_DialogoCadastro> {
     if (mounted) Navigator.pop(context);
   }
 
+  // O lojista cadastra o negócio por cima deste diálogo. Ao voltar, o
+  // celular e o CEP que ele digitou lá já vêm preenchidos aqui.
+  Future<void> _cadastrarNegocio() async {
+    final enviado = await abrirCadastroNegocio(
+      context,
+      celular: celularComDdd(_celular.text) ?? '',
+    );
+    if (enviado == null || !mounted) return;
+    setState(() {
+      if (celularComDdd(_celular.text) == null) {
+        _celular.text = formatarCelular(enviado.celular);
+      }
+      if (cepValido(_cep.text) == null) _cep.text = formatarCep(enviado.cep);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final editando = widget.atual != null;
@@ -158,6 +175,28 @@ class _DialogoCadastroState extends State<_DialogoCadastro> {
                     return _erroCep;
                   },
                 ),
+                if (!editando) ...[
+                  const SizedBox(height: 18),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Tem um comércio ou presta serviço no bairro?',
+                    style: TextStyle(fontSize: 13.5, color: Colors.grey[800]),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.green[800],
+                        side: BorderSide(color: Colors.green[700]!),
+                      ),
+                      onPressed: _salvando ? null : _cadastrarNegocio,
+                      icon: const Icon(Icons.storefront),
+                      label: const Text('Cadastrar meu negócio'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

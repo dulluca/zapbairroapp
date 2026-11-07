@@ -9,7 +9,10 @@ import 'horario.dart';
 import 'localizacao.dart';
 import 'loja.dart';
 import 'morador.dart';
+import 'radio.dart';
 import 'servicos.dart';
+import 'tela_aprovacao.dart';
+import 'tela_cadastro_negocio.dart';
 import 'tela_mapa.dart';
 import 'telas_territorio.dart';
 import 'territorio.dart';
@@ -52,17 +55,32 @@ void main() async {
   runApp(const ZapBairroApp());
 }
 
-class ZapBairroApp extends StatelessWidget {
+class ZapBairroApp extends StatefulWidget {
   const ZapBairroApp({super.key});
+
+  @override
+  State<ZapBairroApp> createState() => _ZapBairroAppState();
+}
+
+class _ZapBairroAppState extends State<ZapBairroApp> {
+  // Uma chave por instância do app: com uma chave global única, recriar o
+  // app (teste reabrir_app_test) reaproveitaria a pilha de telas antiga.
+  final _navegador = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ZapBairro',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navegador,
       theme: ThemeData(
         primarySwatch: Colors.green,
         scaffoldBackgroundColor: Colors.grey[50],
+      ),
+      // Barrinha da rádio no rodapé de todas as telas enquanto ela toca.
+      builder: (context, child) => ComBarraDaRadio(
+        navegador: _navegador,
+        child: child ?? const SizedBox.shrink(),
       ),
       home: const TelaCategorias(),
     );
@@ -279,7 +297,18 @@ class _TelaCategoriasState extends State<TelaCategorias> {
     );
   }
 
-  // Linha com os 3 botões de ação (acima da barra de busca).
+  // RÁDIO ZAPBAIRRO: abre o player (a rádio segue tocando pelo app).
+  void _abrirRadio() => abrirTelaRadio(context);
+
+  // Cadastro do lojista depois do primeiro acesso (link no rodapé).
+  void _abrirCadastroNegocio() {
+    abrirCadastroNegocio(
+      context,
+      celular: MoradorService.cadastro.value?.celular ?? '',
+    );
+  }
+
+  // Linha com os 4 botões de ação (acima da barra de busca).
   Widget _barraDeAcoes() {
     return Row(
       children: [
@@ -289,21 +318,50 @@ class _TelaCategoriasState extends State<TelaCategorias> {
           Colors.green[700]!,
           _abrirContato,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         _botaoAcao(
           Icons.star_rate,
           'AVALIAÇÃO',
           Colors.amber[800]!,
           _abrirAvaliacao,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         _botaoAcao(
           Icons.favorite,
           'FAVORITOS',
           Colors.red[600]!,
           _abrirFavoritos,
         ),
+        const SizedBox(width: 8),
+        ValueListenableBuilder<EstadoRadio>(
+          valueListenable: RadioService.instancia.estado,
+          builder: (context, estado, _) => _botaoAcao(
+            estado == EstadoRadio.tocando ? Icons.graphic_eq : Icons.radio,
+            'RÁDIO',
+            Colors.deepOrange[600]!,
+            _abrirRadio,
+          ),
+        ),
       ],
+    );
+  }
+
+  // Link discreto no rodapé da tela inicial para o lojista se cadastrar.
+  Widget _linkCadastroNegocio() {
+    return Center(
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: Colors.green[800],
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        onPressed: _abrirCadastroNegocio,
+        icon: const Icon(Icons.storefront, size: 18),
+        label: const Text(
+          'Tem um negócio no bairro? Cadastre aqui',
+          style: TextStyle(fontSize: 13),
+        ),
+      ),
     );
   }
 
@@ -326,12 +384,18 @@ class _TelaCategoriasState extends State<TelaCategorias> {
               children: [
                 Icon(icone, color: cor, size: 26),
                 const SizedBox(height: 6),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
+                // Quatro botões em celular estreito: o rótulo diminui um
+                // pouco em vez de quebrar a palavra no meio.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -585,6 +649,7 @@ class _TelaCategoriasState extends State<TelaCategorias> {
                 },
               ),
             ),
+            _linkCadastroNegocio(),
           ],
         ),
       ),
@@ -1235,7 +1300,9 @@ class _TelaComerciosState extends State<TelaComercios> {
                     Row(
                       children: [
                         Flexible(
-                          child: SeloFuncionamento(status: loja.statusEm(agora)),
+                          child: SeloFuncionamento(
+                            status: loja.statusEm(agora),
+                          ),
                         ),
                         if (distancia != null) ...[
                           const SizedBox(width: 10),
@@ -1262,8 +1329,10 @@ class _TelaComerciosState extends State<TelaComercios> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          TelaDetalhes(dadosComercio: dados, comercioId: loja.id),
+                      builder: (context) => TelaDetalhes(
+                        dadosComercio: dados,
+                        comercioId: loja.id,
+                      ),
                     ),
                   );
                 },
@@ -1321,6 +1390,9 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
     final entrega = dadosComercio['entrega'] ?? 'Não informado';
     final tel1 = dadosComercio['telefone'] ?? '';
     final tel2 = dadosComercio['telefone2'] ?? '';
+    // E-mail e site: vêm do cadastro pelo app (ou das colunas da planilha).
+    final email = (dadosComercio['email'] ?? '').toString().trim();
+    final site = (dadosComercio['site'] ?? '').toString().trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -1359,6 +1431,23 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
             if (loja.coordenada != null) _blocoMapa(loja.coordenada!),
             _blocoHorario(loja),
             buildInfoRow(Icons.delivery_dining, 'Taxa de Entrega', entrega),
+            if (email.isNotEmpty)
+              _linhaLink(
+                Icons.alternate_email,
+                'E-mail',
+                email,
+                Uri(scheme: 'mailto', path: email),
+              ),
+            if (site.isNotEmpty && Uri.tryParse(site) != null)
+              _linhaLink(
+                Icons.language,
+                'Site',
+                site.replaceFirst(
+                  RegExp(r'^https?://', caseSensitive: false),
+                  '',
+                ),
+                Uri.parse(site.contains('://') ? site : 'https://$site'),
+              ),
 
             const SizedBox(height: 10),
             const Text(
@@ -1422,6 +1511,47 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
 
             const Divider(height: 40, thickness: 1),
             _secaoAvaliacoes(nome),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Linha de informação que abre o e-mail ou o navegador.
+  Widget _linhaLink(IconData icone, String titulo, String texto, Uri destino) {
+    return InkWell(
+      onTap: () => launchUrl(destino, mode: LaunchMode.externalApplication),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 16.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icone, color: Colors.green[700], size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey[600],
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    texto,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.blue[800],
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1524,7 +1654,10 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
                     style: TextStyle(fontSize: 16, color: Colors.black87),
                   )
                 else ...[
-                  SeloFuncionamento(status: horario.statusEm(agora), tamanho: 15),
+                  SeloFuncionamento(
+                    status: horario.statusEm(agora),
+                    tamanho: 15,
+                  ),
                   const SizedBox(height: 8),
                   for (var dia = 0; dia < 7; dia++)
                     Padding(
@@ -1835,6 +1968,7 @@ class TelaAdmin extends StatelessWidget {
         backgroundColor: Colors.green[900],
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
+          const BotaoCadastrosNegocios(),
           IconButton(
             tooltip: 'Avaliações dos moradores',
             icon: const Icon(Icons.rate_review, color: Colors.white),
@@ -1859,111 +1993,118 @@ class TelaAdmin extends StatelessWidget {
           ),
         ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('comercios').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('Nenhum estabelecimento cadastrado.'),
-            );
-          }
+      body: Column(
+        children: [
+          // Negócios cadastrados pelo app esperando a equipe aprovar.
+          const FaixaCadastrosPendentes(),
+          Expanded(child: _rankingDeVisitas()),
+        ],
+      ),
+    );
+  }
 
-          // Agrega visitas por nome (soma documentos duplicados com o mesmo nome).
-          final Map<String, int> visitasPorNome = {};
-          for (final doc in snapshot.data!.docs) {
-            final dados = doc.data() as Map<String, dynamic>;
-            final nome = (dados['nome'] ?? 'Sem nome').toString().trim();
-            if (nome.isEmpty) continue;
-            final rawVisitas = dados['visitas'];
-            final int visitas = rawVisitas is num ? rawVisitas.toInt() : 0;
-            visitasPorNome[nome] = (visitasPorNome[nome] ?? 0) + visitas;
-          }
-
-          final ranking = visitasPorNome.entries.toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
-
-          final totalVisitas = ranking.fold<int>(
-            0,
-            (soma, e) => soma + e.value,
+  Widget _rankingDeVisitas() {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance.collection('comercios').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const Center(
+            child: Text('Nenhum estabelecimento cadastrado.'),
           );
+        }
 
-          return Column(
-            children: [
-              Container(
-                width: double.infinity,
-                color: Colors.green[50],
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Column(
-                  children: [
-                    Text(
-                      '$totalVisitas',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green[900],
+        // Agrega visitas por nome (soma documentos duplicados com o mesmo nome).
+        final Map<String, int> visitasPorNome = {};
+        for (final doc in snapshot.data!.docs) {
+          final dados = doc.data() as Map<String, dynamic>;
+          final nome = (dados['nome'] ?? 'Sem nome').toString().trim();
+          if (nome.isEmpty) continue;
+          final rawVisitas = dados['visitas'];
+          final int visitas = rawVisitas is num ? rawVisitas.toInt() : 0;
+          visitasPorNome[nome] = (visitasPorNome[nome] ?? 0) + visitas;
+        }
+
+        final ranking = visitasPorNome.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+
+        final totalVisitas = ranking.fold<int>(0, (soma, e) => soma + e.value);
+
+        return Column(
+          children: [
+            Container(
+              width: double.infinity,
+              color: Colors.green[50],
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Column(
+                children: [
+                  Text(
+                    '$totalVisitas',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green[900],
+                    ),
+                  ),
+                  const Text('Total de visitas registradas'),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${ranking.length} estabelecimentos',
+                    style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.separated(
+                itemCount: ranking.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final item = ranking[index];
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: index < 3
+                          ? Colors.green[700]
+                          : Colors.grey[400],
+                      child: Text(
+                        '${index + 1}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    const Text('Total de visitas registradas'),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${ranking.length} estabelecimentos',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                    title: Text(
+                      item.key,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: ranking.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final item = ranking[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: index < 3
-                            ? Colors.green[700]
-                            : Colors.grey[400],
-                        child: Text(
-                          '${index + 1}',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.visibility,
+                          size: 18,
+                          color: Colors.grey[600],
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${item.value}',
                           style: const TextStyle(
-                            color: Colors.white,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ),
-                      title: Text(
-                        item.key,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.visibility,
-                            size: 18,
-                            color: Colors.grey[600],
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${item.value}',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -2189,9 +2330,7 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
             icon: Icon(Icons.arrow_forward, color: Colors.green[700]),
             onPressed: _buscarLoja,
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
         ),
       ),

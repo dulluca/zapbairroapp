@@ -90,11 +90,15 @@ class ConsultaCep {
   final String cidade;
   final String uf;
 
+  /// Rua do CEP (vazio em CEP de cidade inteira). Usado no cadastro do negócio.
+  final String logradouro;
+
   const ConsultaCep(
     this.situacao, {
     this.bairro = '',
     this.cidade = '',
     this.uf = '',
+    this.logradouro = '',
   });
 }
 
@@ -109,6 +113,7 @@ ConsultaCep lerRespostaViaCep(String corpo) {
     bairro: (json['bairro'] ?? '').toString(),
     cidade: (json['localidade'] ?? '').toString(),
     uf: (json['uf'] ?? '').toString(),
+    logradouro: (json['logradouro'] ?? '').toString(),
   );
 }
 

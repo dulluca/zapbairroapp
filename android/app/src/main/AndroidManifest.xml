@@ -9,6 +9,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <!-- E-mail do negocio (cadastro pelo app) -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
         <!-- Ver o WhatsApp e o WhatsApp Business diretamente -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
