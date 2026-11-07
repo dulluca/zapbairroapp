@@ -313,9 +313,10 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
               child: const Padding(
                 padding: EdgeInsets.all(14),
                 child: Text(
-                  'Cadastre seu negócio no ZapBairro. A equipe ZapBairro revisa '
-                  'os dados antes de o negócio aparecer no app e avisa você no '
-                  'celular informado.',
+                  'Cadastre o seu negócio ou o de alguém do bairro (um parente '
+                  'que não usa internet, por exemplo). Dá para cadastrar mais '
+                  'de um. A equipe ZapBairro revisa os dados antes de o '
+                  'negócio aparecer no app e avisa no celular informado.',
                   style: TextStyle(fontSize: 14, height: 1.35),
                 ),
               ),
@@ -449,7 +450,9 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
               ),
             ),
 
-            _Secao('Seu nome'),
+            // "Nome" da reunião de 2026-11-07. Quem cadastra pode ser outra
+            // pessoa (o filho cadastra o negócio da mãe): vale o responsável.
+            _Secao('Nome do responsável'),
             TextFormField(
               controller: _responsavel,
               textCapitalization: TextCapitalization.words,
@@ -460,8 +463,9 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
                 prefixIcon: Icon(Icons.person_outline),
                 counterText: '',
               ),
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? 'Informe o seu nome' : null,
+              validator: (v) => (v ?? '').trim().length < 2
+                  ? 'Informe o nome do responsável'
+                  : null,
             ),
 
             _Secao('Celular para receber as notificações'),
@@ -545,8 +549,8 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
               title: const Text(
                 'Autorizo o ZapBairro a publicar no app os dados do negócio '
                 '(nome, endereço, descrição, horário, WhatsApp, e-mail e site) '
-                'depois da revisão. Meu nome e o celular de notificações não '
-                'são publicados.',
+                'depois da revisão. O nome do responsável e o celular de '
+                'notificações não são publicados.',
                 style: TextStyle(fontSize: 13.5),
               ),
               subtitle: _tentouEnviar && !_consentiu
@@ -626,6 +630,25 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
           ),
           onPressed: () => Navigator.pop(context, c),
           child: const Text('Voltar ao ZapBairro'),
+        ),
+        const SizedBox(height: 12),
+        // Mais de um negócio, ou o negócio de outra pessoa: formulário novo,
+        // com o mesmo celular de notificações já preenchido.
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.green[800],
+            side: BorderSide(color: Colors.green[700]!),
+            minimumSize: const Size(double.infinity, 48),
+          ),
+          onPressed: () => Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TelaCadastroNegocio(celularInicial: c.celular),
+            ),
+            result: c,
+          ),
+          icon: const Icon(Icons.add_business),
+          label: const Text('Cadastrar outro negócio'),
         ),
       ],
     );

@@ -176,44 +176,97 @@ class _TelaCategoriasState extends State<TelaCategorias> {
     );
   }
 
-  Widget _cartaoMapa() {
+  // Mapa do bairro e Cadastrar negócio lado a lado (pedido do José em
+  // 2026-11-07: o cadastro precisa de um botão fixo e visível, para quem tem
+  // mais de um negócio ou cadastra o negócio de outra pessoa).
+  Widget _atalhosMapaENegocio() {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _cartaoAtalho(
+              icone: Icons.map,
+              titulo: 'Mapa do bairro',
+              subtitulo: 'Perto de você e aberto agora',
+              cor: Colors.green[800]!,
+              fundo: Colors.green[50]!,
+              onTap: _abrirMapa,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _cartaoAtalho(
+              icone: Icons.add_business,
+              titulo: 'Cadastrar negócio',
+              subtitulo: 'Seu ou de alguém do bairro',
+              cor: Colors.deepOrange[700]!,
+              fundo: Colors.orange[50]!,
+              onTap: _abrirCadastroNegocio,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cartaoAtalho({
+    required IconData icone,
+    required String titulo,
+    required String subtitulo,
+    required Color cor,
+    required Color fundo,
+    required VoidCallback onTap,
+  }) {
     return Card(
       elevation: 3,
-      color: Colors.green[50],
+      color: fundo,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.green[700]!, width: 1.2),
+        side: BorderSide(color: cor, width: 1.2),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: _abrirMapa,
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           child: Row(
             children: [
-              Icon(Icons.map, color: Colors.green[800], size: 30),
-              const SizedBox(width: 12),
-              const Expanded(
+              Icon(icone, color: cor, size: 28),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Mapa do bairro',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                    // Em celular estreito o título diminui em vez de quebrar.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        titulo,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Veja o que está perto de você e aberto agora',
-                      style: TextStyle(fontSize: 13, color: Colors.black54),
+                      subtitulo,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black54,
+                        height: 1.2,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios, color: Colors.green[700], size: 18),
             ],
           ),
         ),
@@ -300,7 +353,7 @@ class _TelaCategoriasState extends State<TelaCategorias> {
   // RÁDIO ZAPBAIRRO: abre o player (a rádio segue tocando pelo app).
   void _abrirRadio() => abrirTelaRadio(context);
 
-  // Cadastro do lojista depois do primeiro acesso (link no rodapé).
+  // Cadastro do lojista depois do primeiro acesso (cartão ao lado do mapa).
   void _abrirCadastroNegocio() {
     abrirCadastroNegocio(
       context,
@@ -343,25 +396,6 @@ class _TelaCategoriasState extends State<TelaCategorias> {
           ),
         ),
       ],
-    );
-  }
-
-  // Link discreto no rodapé da tela inicial para o lojista se cadastrar.
-  Widget _linkCadastroNegocio() {
-    return Center(
-      child: TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: Colors.green[800],
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-        ),
-        onPressed: _abrirCadastroNegocio,
-        icon: const Icon(Icons.storefront, size: 18),
-        label: const Text(
-          'Tem um negócio no bairro? Cadastre aqui',
-          style: TextStyle(fontSize: 13),
-        ),
-      ),
     );
   }
 
@@ -556,7 +590,7 @@ class _TelaCategoriasState extends State<TelaCategorias> {
             ),
             const BotaoTerritorio(),
             const SizedBox(height: 14),
-            _cartaoMapa(),
+            _atalhosMapaENegocio(),
             const SizedBox(height: 16),
             const Text(
               'Explore por Categorias',
@@ -649,7 +683,6 @@ class _TelaCategoriasState extends State<TelaCategorias> {
                 },
               ),
             ),
-            _linkCadastroNegocio(),
           ],
         ),
       ),

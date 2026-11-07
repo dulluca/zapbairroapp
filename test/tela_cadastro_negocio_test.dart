@@ -73,7 +73,7 @@ void main() {
     },
   );
 
-  testWidgets('tela inicial: botão RÁDIO e link do cadastro sem estourar', (
+  testWidgets('tela inicial: RÁDIO e "Cadastrar negócio" ao lado do mapa', (
     tester,
   ) async {
     await celularPequeno(tester);
@@ -87,13 +87,23 @@ void main() {
 
     expect(find.text('RÁDIO'), findsOneWidget);
     expect(find.text('AVALIAÇÃO'), findsOneWidget);
-    expect(
-      find.text('Tem um negócio no bairro? Cadastre aqui'),
-      findsOneWidget,
-    );
+    final mapa = find.text('Mapa do bairro');
+    final negocio = find.text('Cadastrar negócio');
+    expect(mapa, findsOneWidget);
+    expect(negocio, findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Tem um negócio no bairro? Cadastre aqui'));
+    // Lado a lado, na mesma linha, com os dois cartões da mesma altura.
+    expect(
+      tester.getRect(negocio).left,
+      greaterThan(tester.getRect(mapa).right),
+    );
+    final cartoes = find.ancestor(of: negocio, matching: find.byType(Card));
+    final cartaoMapa = find.ancestor(of: mapa, matching: find.byType(Card));
+    expect(tester.getRect(cartoes).top, tester.getRect(cartaoMapa).top);
+    expect(tester.getRect(cartoes).height, tester.getRect(cartaoMapa).height);
+
+    await tester.tap(negocio);
     await tester.pumpAndSettle();
     expect(find.byType(TelaCadastroNegocio), findsOneWidget);
   });
