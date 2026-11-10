@@ -18,6 +18,13 @@ const String kColecaoCadastros = 'cadastros_negocios';
 /// importar.dart não apaga esses comércios.
 const String kOrigemAutocadastro = 'autocadastro';
 
+/// Marca do comércio criado na área administrativa do site
+/// (zapbairro.com.br/admin). Também sobrevive à importação.
+const String kOrigemPainel = 'painel';
+
+/// Origens que só existem no Firestore (não vieram da planilha).
+const Set<String> kOrigensForaDaPlanilha = {kOrigemAutocadastro, kOrigemPainel};
+
 /// As categorias da tela inicial, na mesma ordem.
 const List<String> kCategorias = [
   'Alimentação',
@@ -345,9 +352,10 @@ Map<String, dynamic> comercioDoCadastro(
 String _nomeNormalizado(Object? nome) =>
     _texto(nome).toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
-/// Ids dos comércios do autocadastro que a importação deve manter: os que
-/// ainda não estão na planilha (pelo nome). Quando a equipe passa o negócio
-/// para a planilha, a linha dela vale e o documento do autocadastro sai.
+/// Ids dos comércios do autocadastro (ou criados no painel do site) que a
+/// importação deve manter: os que ainda não estão na planilha (pelo nome).
+/// Quando a equipe passa o negócio para a planilha, a linha dela vale e o
+/// documento do Firestore sai.
 Set<String> autocadastrosAManter(
   Map<String, Map<String, dynamic>> antigosPorId,
   List<Map<String, dynamic>> novos,
@@ -355,7 +363,7 @@ Set<String> autocadastrosAManter(
   final nomesNaPlanilha = novos.map((l) => _nomeNormalizado(l['nome'])).toSet();
   return {
     for (final e in antigosPorId.entries)
-      if (e.value['origem'] == kOrigemAutocadastro &&
+      if (kOrigensForaDaPlanilha.contains(e.value['origem']) &&
           !nomesNaPlanilha.contains(_nomeNormalizado(e.value['nome'])))
         e.key,
   };

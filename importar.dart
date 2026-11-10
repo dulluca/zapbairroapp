@@ -111,7 +111,8 @@ Future<void> _importarLojistas(
   final backup = await _salvarBackup(bloco.colecao, antigos);
   print('💾 Backup de ${antigos.length} comércio(s) em $backup');
 
-  // Negócios aprovados pelo app (autocadastro) só existem no Firestore: os
+  // Negócios aprovados pelo app (autocadastro) ou criados no painel do site
+  // (zapbairro.com.br/admin) só existem no Firestore: os
   // que ainda não estão na planilha ficam como estão (mesmo id, visitas e
   // tudo). Quando a equipe passa o negócio para a planilha, vale a linha dela.
   final manter = autocadastrosAManter({

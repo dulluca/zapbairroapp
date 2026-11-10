@@ -208,4 +208,17 @@ void main() {
     ];
     expect(autocadastrosAManter(antigos, planilha), {'a'});
   });
+
+  test('importação também mantém o comércio criado no painel do site', () {
+    final antigos = {
+      'p': {'nome': 'Loja do Painel', 'origem': kOrigemPainel},
+      'q': {'nome': 'Outra do Painel', 'origem': kOrigemPainel},
+      'r': {'nome': 'Da Planilha'},
+    };
+    final planilha = [
+      {'nome': 'Da Planilha'},
+      {'nome': 'Outra do Painel'},
+    ];
+    expect(autocadastrosAManter(antigos, planilha), {'p'});
+  });
 }
