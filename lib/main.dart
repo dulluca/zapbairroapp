@@ -16,6 +16,7 @@ import 'tela_cadastro_negocio.dart';
 import 'tela_mapa.dart';
 import 'telas_territorio.dart';
 import 'territorio.dart';
+import 'versao_app.dart';
 
 // Senha de acesso ao painel administrativo (área oculta).
 // >>> TROQUE por uma senha sua. <<<
@@ -52,6 +53,8 @@ void main() async {
     if (e.code != 'duplicate-app') rethrow;
   }
   TerritorioService.iniciar();
+  // Consulta o versao.json enquanto o app sobe (aviso de versao nova).
+  VerificadorVersao.iniciar();
   runApp(const ZapBairroApp());
 }
 
@@ -95,19 +98,40 @@ class TelaCategorias extends StatefulWidget {
   State<TelaCategorias> createState() => _TelaCategoriasState();
 }
 
-class _TelaCategoriasState extends State<TelaCategorias> {
+class _TelaCategoriasState extends State<TelaCategorias>
+    with WidgetsBindingObserver {
   final TextEditingController _controladorBusca = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _verificarCadastro());
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _aoAbrir());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controladorBusca.dispose();
     super.dispose();
+  }
+
+  // Primeiro o aviso de versao nova (obrigatorio bloqueia o resto), depois o
+  // cadastro do morador: um dialogo por vez.
+  Future<void> _aoAbrir() async {
+    await VerificadorVersao.mostrarSePreciso(context);
+    if (!mounted) return;
+    await _verificarCadastro();
+  }
+
+  // Quem deixa o app no segundo plano por dias tambem fica sabendo da versao
+  // nova (no maximo uma consulta a cada 6 horas).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (VerificadorVersao.renovarSeVencida()) {
+      VerificadorVersao.mostrarSePreciso(context);
+    }
   }
 
   // Abre a lista de resultados para o que o morador digitou.
