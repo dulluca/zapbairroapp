@@ -1,11 +1,13 @@
 // Servicos de apoio do ZapBairro: persistencia local (SharedPreferences),
-// registro no Firestore e utilitarios compartilhados entre as telas.
+// leitura e registro pela API (lib/api.dart) e utilitarios compartilhados
+// entre as telas.
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'api.dart';
 
 // WhatsApp oficial do ZapBairro (com DDI 55). Usado no botao CONTATO.
 const String kZapBairroWhats = "5591985554004";
@@ -41,40 +43,32 @@ Future<bool> abrirDiscador(String numero) async {
 
 // =====================================================================
 // EMERGENCIA e AVISOS: as duas listas que o ZapBairro publica para o
-// bairro. Sao editadas em lojistas.json e sobem para o Firestore pelo
-// importar.dart, junto com os comercios.
+// bairro. Vem da API (editadas no painel do site).
 // =====================================================================
 class ConteudoBairroService {
-  /// Telefones de emergencia, na ordem definida no JSON (campo 'ordem').
-  ///
-  /// Ordenamos no app para nao depender de indice do Firestore: registros
-  /// sem 'ordem' vao para o fim, e ai vale a ordem alfabetica do nome.
+  /// Telefones de emergencia, na ordem do campo 'ordem': registros sem
+  /// 'ordem' vao para o fim, e ai vale a ordem alfabetica do nome.
   static Stream<List<Map<String, dynamic>>> emergencias() {
-    return FirebaseFirestore.instance
-        .collection('emergencias')
-        .snapshots()
-        .map((snapshot) {
-          final lista = snapshot.docs.map((d) => d.data()).toList();
-          lista.sort((a, b) {
-            final ordemA = (a['ordem'] as num?)?.toInt() ?? 9999;
-            final ordemB = (b['ordem'] as num?)?.toInt() ?? 9999;
-            if (ordemA != ordemB) return ordemA.compareTo(ordemB);
-            return (a['nome'] ?? '').toString().compareTo(
-              (b['nome'] ?? '').toString(),
-            );
-          });
-          return lista;
-        });
+    return ApiZapBairro.emergencias.stream().map((itens) {
+      final lista = List<Map<String, dynamic>>.of(itens);
+      lista.sort((a, b) {
+        final ordemA = (a['ordem'] as num?)?.toInt() ?? 9999;
+        final ordemB = (b['ordem'] as num?)?.toInt() ?? 9999;
+        if (ordemA != ordemB) return ordemA.compareTo(ordemB);
+        return (a['nome'] ?? '').toString().compareTo(
+          (b['nome'] ?? '').toString(),
+        );
+      });
+      return lista;
+    });
   }
 
   /// Avisos do bairro, na ordem do JSON. Entre avisos de mesma 'ordem' vale
   /// a data mais nova primeiro (campo 'data', no formato AAAA-MM-DD, que
   /// ordena certo como texto). Aviso sem data fica no fim do proprio grupo.
   static Stream<List<Map<String, dynamic>>> avisos() {
-    return FirebaseFirestore.instance.collection('avisos').snapshots().map((
-      snapshot,
-    ) {
-      final lista = snapshot.docs.map((d) => d.data()).toList();
+    return ApiZapBairro.avisos.stream().map((itens) {
+      final lista = List<Map<String, dynamic>>.of(itens);
       lista.sort((a, b) {
         final ordemA = (a['ordem'] as num?)?.toInt() ?? 9999;
         final ordemB = (b['ordem'] as num?)?.toInt() ?? 9999;
@@ -232,11 +226,10 @@ class FavoritosService {
 }
 
 // =====================================================================
-// AVALIACOES: nota de 1 a 5 estrelas de uma loja, salva no Firestore.
+// AVALIACOES: nota de 1 a 5 estrelas de uma loja, enviada pela API.
 //
 // So a nota. Nao ha campo de texto livre nem qualquer identificacao de quem
-// avaliou, entao a colecao nao guarda conteudo escrito por usuario nem dado
-// que identifique o morador.
+// avaliou.
 // =====================================================================
 /// Media, quantidade e distribuicao das avaliacoes de uma loja.
 class ResumoAvaliacoes {
@@ -255,94 +248,94 @@ class ResumoAvaliacoes {
   int quantidadeDaNota(int nota) => porNota[nota] ?? 0;
 }
 
+/// Junta o campo 'avaliacao' ({media, total, por_nota}) das lojas da API por
+/// nome (as telas mostram uma loja so para nomes repetidos).
+Map<String, ResumoAvaliacoes> resumirAvaliacoesPorNome(List<DocApi> lojas) {
+  final distribuicoes = <String, Map<int, int>>{};
+  for (final doc in lojas) {
+    final dados = doc.data();
+    final chave = AvaliacaoService.chaveLojaAvaliada(dados['nome']);
+    final avaliacao = dados['avaliacao'];
+    final porNota = avaliacao is Map ? avaliacao['por_nota'] : null;
+    if (chave.isEmpty || porNota is! Map) continue;
+    final soma = distribuicoes.putIfAbsent(chave, () => <int, int>{});
+    porNota.forEach((nota, quantidade) {
+      final n = int.tryParse(nota.toString()) ?? 0;
+      final q = quantidade is num ? quantidade.toInt() : 0;
+      if (n >= 1 && n <= 5 && q > 0) soma[n] = (soma[n] ?? 0) + q;
+    });
+  }
+  return {
+    for (final e in distribuicoes.entries)
+      if (e.value.isNotEmpty)
+        e.key: ResumoAvaliacoes(
+          e.value.entries.fold<int>(0, (s, x) => s + x.key * x.value) /
+              e.value.values.fold<int>(0, (s, q) => s + q),
+          e.value.values.fold<int>(0, (s, q) => s + q),
+          e.value,
+        ),
+  };
+}
+
 class AvaliacaoService {
+  // Avaliacoes por nome de loja ja buscadas (a tela de detalhes reconstroi
+  // varias vezes; sem isto cada reconstrucao iria ao servidor).
+  static final Map<String, (DateTime, Future<List<Map<String, dynamic>>>)>
+  _porNome = {};
+
   static Future<void> enviar({
     required Map<String, dynamic> loja,
     required int nota,
   }) async {
-    await FirebaseFirestore.instance.collection('avaliacoes').add({
-      'comercioId': (loja['id'] ?? '').toString(),
-      'comercioNome': (loja['nome'] ?? '').toString(),
-      'nota': nota,
-      'criadoEm': FieldValue.serverTimestamp(),
-    });
+    final id = (loja['id'] ?? '').toString();
+    await ApiZapBairro.enviar('avaliacoes', {'comercio': id, 'nota': nota});
+    Eventos.registrar('avaliar', comercio: id);
+    _porNome.remove(chaveLojaAvaliada(loja['nome']));
+    // A media e a distribuicao vem junto com as lojas: busca de novo.
+    await ApiZapBairro.comercios.atualizar();
   }
 
   // Agrupamos as avaliacoes pelo nome da loja, e nao pelo id do documento,
-  // porque a colecao 'comercios' tem lojas repetidas com o mesmo nome; as
-  // telas ja deduplicam desse jeito (trim + minusculas).
+  // porque a base tem lojas repetidas com o mesmo nome; as telas ja
+  // deduplicam desse jeito (trim + minusculas).
   static String chaveLojaAvaliada(Object? nomeLoja) =>
       (nomeLoja ?? '').toString().trim().toLowerCase();
 
   /// Media e total de avaliacoes de cada loja, para a lista de comercios.
   static Stream<Map<String, ResumoAvaliacoes>> resumoPorLoja() {
-    return FirebaseFirestore.instance.collection('avaliacoes').snapshots().map((
-      snapshot,
-    ) {
-      final somas = <String, int>{};
-      final totais = <String, int>{};
-      final distribuicoes = <String, Map<int, int>>{};
-
-      for (final doc in snapshot.docs) {
-        final dados = doc.data();
-        final chave = chaveLojaAvaliada(dados['comercioNome']);
-        final nota = (dados['nota'] as num?)?.toInt() ?? 0;
-        if (chave.isEmpty || nota < 1 || nota > 5) continue;
-
-        somas[chave] = (somas[chave] ?? 0) + nota;
-        totais[chave] = (totais[chave] ?? 0) + 1;
-        final distribuicao = distribuicoes.putIfAbsent(chave, () => <int, int>{});
-        distribuicao[nota] = (distribuicao[nota] ?? 0) + 1;
-      }
-
-      return {
-        for (final chave in totais.keys)
-          chave: ResumoAvaliacoes(
-            somas[chave]! / totais[chave]!,
-            totais[chave]!,
-            distribuicoes[chave] ?? const <int, int>{},
-          ),
-      };
-    });
+    return ApiZapBairro.comercios.stream().map(resumirAvaliacoesPorNome);
   }
 
-  /// Avaliacoes de uma loja, da mais recente para a mais antiga.
-  ///
-  /// Filtramos e ordenamos no app de proposito: um where + orderBy em campos
-  /// diferentes exigiria indice composto no Firestore, e sem esse indice a
-  /// consulta falha em producao.
+  /// Avaliacoes de uma loja, da mais recente para a mais antiga (a API ja
+  /// devolve nessa ordem). 'criadoEm' vem como DateTime.
   static Stream<List<Map<String, dynamic>>> daLoja(String nomeLoja) {
-    final alvo = chaveLojaAvaliada(nomeLoja);
-
-    return FirebaseFirestore.instance.collection('avaliacoes').snapshots().map((
-      snapshot,
-    ) {
-      final lista = snapshot.docs
-          .map((doc) => doc.data())
-          .where((d) => chaveLojaAvaliada(d['comercioNome']) == alvo)
-          .toList();
-
-      lista.sort((a, b) {
-        final dataA = a['criadoEm'];
-        final dataB = b['criadoEm'];
-        if (dataA is Timestamp && dataB is Timestamp) {
-          return dataB.compareTo(dataA);
-        }
-        // Avaliacao recem-enviada ainda nao tem o timestamp do servidor;
-        // ela fica no topo, que e onde o morador espera ver a dele.
-        if (dataA == null) return -1;
-        if (dataB == null) return 1;
-        return 0;
-      });
-
-      return lista;
-    });
+    final chave = chaveLojaAvaliada(nomeLoja);
+    final guardada = _porNome[chave];
+    if (guardada == null ||
+        DateTime.now().difference(guardada.$1) > const Duration(minutes: 2)) {
+      _porNome[chave] = (
+        DateTime.now(),
+        ApiZapBairro.avaliacoesPorNome(nomeLoja).then(
+          (lista) => [
+            for (final a in lista)
+              {...a, 'criadoEm': DateTime.tryParse('${a['criado_em'] ?? ''}')},
+          ],
+        ),
+      );
+    }
+    return Stream.fromFuture(
+      _porNome[chave]!.$2.catchError((Object e) {
+        _porNome.remove(chave);
+        debugPrint('Avaliacoes de $nomeLoja: $e');
+        return <Map<String, dynamic>>[];
+      }),
+    );
   }
 }
 
 // =====================================================================
-// HISTORICO POR ESPECIALIDADE: registra cada acesso a uma especialidade
-// (subcategoria) num log e mantem um contador agregado para o painel.
+// HISTORICO POR ESPECIALIDADE: cada acesso a uma especialidade
+// (subcategoria) vira um evento na API; o painel mostra o ranking.
 // =====================================================================
 class EspecialidadeService {
   static Future<void> registrarAcesso({
@@ -351,26 +344,11 @@ class EspecialidadeService {
   }) async {
     final esp = especialidade.trim();
     if (esp.isEmpty) return;
-    final fs = FirebaseFirestore.instance;
-    try {
-      // Log detalhado (um documento por acesso). Sem nada do morador: o
-      // registro diz o que foi aberto, nunca por quem.
-      await fs.collection('acessos_especialidade').add({
-        'especialidade': esp,
-        'categoria': categoria,
-        'criadoEm': FieldValue.serverTimestamp(),
-      });
-      // Contador agregado (facilita o ranking no painel).
-      final id = esp.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
-      await fs.collection('especialidades_contagem').doc(id).set({
-        'especialidade': esp,
-        'categoria': categoria,
-        'acessos': FieldValue.increment(1),
-        'ultimoAcesso': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('Não foi possível registrar acesso à especialidade: $e');
-    }
+    Eventos.registrar(
+      'ver_especialidade',
+      categoria: categoria,
+      especialidade: esp,
+    );
   }
 }
 

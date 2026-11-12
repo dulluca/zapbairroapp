@@ -1,15 +1,12 @@
 // "Cadastrar meu negócio": o lojista preenche e o pedido vai para a revisão
-// da equipe ZapBairro (coleção 'cadastros_negocios'). Nada é publicado aqui.
+// da equipe ZapBairro (API /cadastros, fila do painel). Nada é publicado aqui.
 //
 // Ordem dos campos combinada na reunião de 2026-11-07: nome do negócio,
 // endereço com CEP, descrição, dias/horário, entrega/visita/orçamento, nome,
 // celular para notificações, e-mail e site.
-import 'dart:async';
-
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'api.dart';
 import 'horario.dart';
 import 'morador.dart';
 import 'negocio.dart';
@@ -202,29 +199,25 @@ class _TelaCadastroNegocioState extends State<TelaCadastroNegocio> {
       site: siteValido(_site.text)!,
     );
 
-    var naFila = false;
+    // Sem fila no aparelho: sem internet o morador vê o aviso e tenta de
+    // novo (o formulário continua preenchido).
+    const naFila = false;
     try {
-      await FirebaseFirestore.instance
-          .collection(kColecaoCadastros)
-          .add({
-            ...cadastro.paraMapa(),
-            'status': StatusCadastro.pendente.name,
-            'consentimento': true,
-            'plataforma': defaultTargetPlatform.name,
-            'celular_morador': MoradorService.cadastro.value?.celular ?? '',
-            'criadoEm': FieldValue.serverTimestamp(),
-          })
-          .timeout(const Duration(seconds: 15));
-    } on TimeoutException {
-      // Sem internet o Firestore guarda o pedido no aparelho e envia quando a
-      // conexão voltar.
-      naFila = true;
-    } catch (e) {
+      await ApiZapBairro.enviar('cadastros', {
+        ...cadastro.paraMapa(),
+        'consentimento': true,
+        'plataforma': plataformaApi,
+        'celular_morador': MoradorService.cadastro.value?.celular ?? '',
+      });
+      Eventos.registrar('cadastro_negocio');
+    } on ErroApi catch (e) {
       debugPrint('Não foi possível enviar o cadastro do negócio: $e');
       if (!mounted) return;
       setState(() => _enviando = false);
       _avisar(
-        'Não foi possível enviar agora. Confira a internet e tente de novo.',
+        e.status == 0
+            ? 'Não foi possível enviar agora. Confira a internet e tente de novo.'
+            : 'Não foi possível enviar: ${e.mensagem}',
       );
       return;
     }

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 // import 'splash_screen.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'api.dart';
 import 'coordenadas.dart';
 import 'horario.dart';
 import 'localizacao.dart';
@@ -11,7 +10,6 @@ import 'loja.dart';
 import 'morador.dart';
 import 'radio.dart';
 import 'servicos.dart';
-import 'tela_aprovacao.dart';
 import 'tela_cadastro_negocio.dart';
 import 'tela_mapa.dart';
 import 'telas_territorio.dart';
@@ -34,24 +32,15 @@ const double kMargemBotaoBarra = 12;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // if (Firebase.apps.isEmpty) {
-  //   await Firebase.initializeApp(
-  //     options: const FirebaseOptions(
-  //       apiKey: "AIzaSyCDmvUzz9-_N_1c3iwdOkpKBnyAy-WxcGo",
-  //       authDomain: "zapbairro-bc003.firebaseapp.com",
-  //       projectId: "zapbairro-bc003",
-  //       storageBucket: "zapbairro-bc003.firebasestorage.app",
-  //       messagingSenderId: "959449010935",
-  //       appId: "1:959449010935:web:a00ab6214320fb94f279f2",
-  //     ),
-  //   );
-  // }
-
-  try {
-    await Firebase.initializeApp();
-  } on FirebaseException catch (e) {
-    if (e.code != 'duplicate-app') rethrow;
-  }
+  // Desde a 1.4 os dados vem da API do ZapBairro (lib/api.dart), nao mais
+  // do Firestore.
+  Eventos.territorioAtual = () {
+    final ids = TerritorioService.filtro.value?.ids;
+    return (ids == null || ids.isEmpty) ? null : ids.first;
+  };
+  Eventos.moradorAtual = () => MoradorService.cadastro.value?.celular;
+  Eventos.registrar('abrir_app');
+  MoradorService.reenviarSePreciso();
   TerritorioService.iniciar();
   // Consulta o versao.json enquanto o app sobe (aviso de versao nova).
   VerificadorVersao.iniciar();
@@ -639,14 +628,28 @@ class _TelaCategoriasState extends State<TelaCategorias>
                     ),
                     child: InkWell(
                       onTap: () async {
-                        var snapshot = await FirebaseFirestore.instance
-                            .collection('comercios')
-                            .where('categoria', isEqualTo: catNome)
-                            .get();
+                        Eventos.registrar('ver_categoria', categoria: catNome);
+                        final List<DocApi> todas;
+                        try {
+                          todas = await ApiZapBairro.comercios.atual();
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Sem conexão com o ZapBairro. Confira a internet e tente de novo.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        final docs = todas
+                            .where((d) => d.data()['categoria'] == catNome)
+                            .toList();
 
                         // So as especialidades que tem loja no territorio
                         // escolhido (sem territorio, todas).
-                        List<String> subcats = snapshot.docs
+                        List<String> subcats = docs
                             .where(
                               (doc) =>
                                   TerritorioService.lojaVisivel(doc.data()),
@@ -1016,7 +1019,9 @@ class TelaComercios extends StatefulWidget {
 }
 
 class _TelaComerciosState extends State<TelaComercios> {
-  late final Stream<QuerySnapshot> _comercios;
+  late final Stream<List<DocApi>> _comercios;
+  // A busca vira um evento (termo e quantas lojas achou) uma vez só.
+  bool _buscaRegistrada = false;
   Coordenada? _posicao = LocalizacaoService.ultima;
   bool _buscandoPosicao = false;
   bool _soAbertos = false;
@@ -1037,20 +1042,20 @@ class _TelaComerciosState extends State<TelaComercios> {
   @override
   void initState() {
     super.initState();
-    Query query = FirebaseFirestore.instance.collection('comercios');
-
-    // Na busca por texto lemos a coleção inteira e filtramos aqui no app.
-    // O Firestore só sabe casar prefixo exato do campo 'nome' (com acento e
-    // maiúscula iguais), então quem digitava "acai" ou "pizza" nunca achava
-    // nada: os nomes começam com o conjunto ("MAGUARI - ...") e o termo que
-    // interessa costuma estar na descrição ou na subcategoria.
-    if (!_buscando) {
-      query = query.where('categoria', isEqualTo: widget.categoriaNome);
-      if (widget.subcategoriaNome != null) {
-        query = query.where('subcategoria', isEqualTo: widget.subcategoriaNome);
-      }
-    }
-    _comercios = query.snapshots();
+    // A API entrega a base inteira (algumas centenas de lojas) e o filtro de
+    // categoria, especialidade e busca acontece aqui, como antes. Na busca
+    // por texto vale a base toda: o termo que interessa costuma estar na
+    // descrição ou na subcategoria, não no começo do nome.
+    final categoria = widget.categoriaNome;
+    final subcategoria = widget.subcategoriaNome;
+    _comercios = ApiZapBairro.comercios.stream().map((docs) {
+      if (_buscando) return docs;
+      return docs.where((d) {
+        final dados = d.data();
+        if (dados['categoria'] != categoria) return false;
+        return subcategoria == null || dados['subcategoria'] == subcategoria;
+      }).toList();
+    });
     _iniciarLocalizacao();
     TerritorioService.filtro.addListener(_aoTrocarTerritorio);
   }
@@ -1190,14 +1195,19 @@ class _TelaComerciosState extends State<TelaComercios> {
         backgroundColor: Colors.green[700],
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: StreamBuilder<QuerySnapshot>(
+      body: StreamBuilder<List<DocApi>>(
         stream: _comercios,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.hasError && !snapshot.hasData) {
+            return SemConexao(
+              aoTentarDeNovo: () => ApiZapBairro.comercios.atualizar(),
+            );
+          }
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           // --- FILTRO DA BUSCA + ANTI-DUPLICADOS PELO NOME DO COMÉRCIO ---
-          final docsBrutos = snapshot.data?.docs ?? [];
+          final docsBrutos = snapshot.data ?? const <DocApi>[];
           final nomesVistos = <String>{};
           final relevancias = <String, int>{};
           final lojas = <LojaInfo>[];
@@ -1206,7 +1216,7 @@ class _TelaComerciosState extends State<TelaComercios> {
           var foraDoTerritorio = 0;
 
           for (final doc in docsBrutos) {
-            final dados = doc.data() as Map<String, dynamic>;
+            final dados = doc.data();
             final nomeLoja = (dados['nome'] ?? '')
                 .toString()
                 .trim()
@@ -1226,6 +1236,14 @@ class _TelaComerciosState extends State<TelaComercios> {
 
             relevancias[doc.id] = relevancia;
             lojas.add(LojaInfo(doc.id, dados));
+          }
+          if (_buscando && !_buscaRegistrada) {
+            _buscaRegistrada = true;
+            Eventos.registrar(
+              'buscar',
+              termo: _termo,
+              resultados: lojas.length,
+            );
           }
 
           // Ordem: na busca, quem casa pelo nome vem primeiro; com a posição
@@ -1428,13 +1446,9 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
   void _registrarVisita() async {
     final id = widget.comercioId;
     if (id == null || id.isEmpty) return;
-    try {
-      await FirebaseFirestore.instance.collection('comercios').doc(id).update({
-        'visitas': FieldValue.increment(1),
-      });
-    } catch (e) {
-      debugPrint('Não foi possível registrar a visita: $e');
-    }
+    // Vira evento na API, que também soma a visita da loja (uma por
+    // aparelho por dia).
+    Eventos.registrar('ver_comercio', comercio: id);
   }
 
   @override
@@ -1543,7 +1557,10 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
                   'Falar com a loja',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-                onPressed: () => abrirWhatsApp(tel1.toString()),
+                onPressed: () {
+                  Eventos.registrar('whatsapp', comercio: widget.comercioId);
+                  abrirWhatsApp(tel1.toString());
+                },
               ),
 
             const SizedBox(height: 12),
@@ -1563,7 +1580,10 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
                   'Pedidos e suporte',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-                onPressed: () => abrirWhatsApp(tel2.toString()),
+                onPressed: () {
+                  Eventos.registrar('whatsapp', comercio: widget.comercioId);
+                  abrirWhatsApp(tel2.toString());
+                },
               ),
 
             const Divider(height: 40, thickness: 1),
@@ -1577,7 +1597,10 @@ class _TelaDetalhesState extends State<TelaDetalhes> {
   // Linha de informação que abre o e-mail ou o navegador.
   Widget _linhaLink(IconData icone, String titulo, String texto, Uri destino) {
     return InkWell(
-      onTap: () => launchUrl(destino, mode: LaunchMode.externalApplication),
+      onTap: () {
+        Eventos.registrar('site', comercio: widget.comercioId);
+        launchUrl(destino, mode: LaunchMode.externalApplication);
+      },
       child: Padding(
         padding: const EdgeInsets.only(bottom: 16.0),
         child: Row(
@@ -2025,49 +2048,54 @@ class TelaAdmin extends StatelessWidget {
         backgroundColor: Colors.green[900],
         iconTheme: const IconThemeData(color: Colors.white),
         actions: [
-          const BotaoCadastrosNegocios(),
+          // Cadastros recebidos, aprovação, avaliações e acessos por
+          // especialidade ficam no painel do site desde a 1.4: lá o acesso
+          // tem login de verdade e o dado do morador não passa pela API.
           IconButton(
-            tooltip: 'Avaliações dos moradores',
-            icon: const Icon(Icons.rate_review, color: Colors.white),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const TelaAvaliacoesAdmin()),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Acessos por especialidade',
-            icon: const Icon(Icons.insights, color: Colors.white),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TelaHistoricoEspecialidades(),
-                ),
-              );
-            },
+            tooltip: 'Abrir o painel completo',
+            icon: const Icon(Icons.open_in_browser, color: Colors.white),
+            onPressed: _abrirPainelWeb,
           ),
         ],
       ),
       body: Column(
         children: [
-          // Negócios cadastrados pelo app esperando a equipe aprovar.
-          const FaixaCadastrosPendentes(),
+          Material(
+            color: Colors.orange[50],
+            child: ListTile(
+              leading: Icon(Icons.dashboard, color: Colors.orange[800]),
+              title: const Text('Painel completo'),
+              subtitle: const Text(
+                'Cadastros recebidos, aprovação, avaliações e acessos',
+              ),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: _abrirPainelWeb,
+            ),
+          ),
           Expanded(child: _rankingDeVisitas()),
         ],
       ),
     );
   }
 
+  static Future<void> _abrirPainelWeb() => launchUrl(
+    Uri.parse('https://zapbairro.com.br/admin/'),
+    mode: LaunchMode.externalApplication,
+  );
+
   Widget _rankingDeVisitas() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('comercios').snapshots(),
+    return StreamBuilder<List<DocApi>>(
+      stream: ApiZapBairro.comercios.stream(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.hasError && !snapshot.hasData) {
+          return SemConexao(
+            aoTentarDeNovo: () => ApiZapBairro.comercios.atualizar(),
+          );
+        }
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+        if (snapshot.data!.isEmpty) {
           return const Center(
             child: Text('Nenhum estabelecimento cadastrado.'),
           );
@@ -2075,8 +2103,8 @@ class TelaAdmin extends StatelessWidget {
 
         // Agrega visitas por nome (soma documentos duplicados com o mesmo nome).
         final Map<String, int> visitasPorNome = {};
-        for (final doc in snapshot.data!.docs) {
-          final dados = doc.data() as Map<String, dynamic>;
+        for (final doc in snapshot.data!) {
+          final dados = doc.data();
           final nome = (dados['nome'] ?? 'Sem nome').toString().trim();
           if (nome.isEmpty) continue;
           final rawVisitas = dados['visitas'];
@@ -2596,286 +2624,43 @@ class _DialogoAvaliacaoState extends State<_DialogoAvaliacao> {
   }
 }
 
-// =====================================================================
-// TELA (ADMIN): histórico/ranking de acessos por especialidade.
-// =====================================================================
-class TelaHistoricoEspecialidades extends StatelessWidget {
-  const TelaHistoricoEspecialidades({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Acessos por Especialidade',
-          style: TextStyle(color: Colors.white),
-        ),
-        backgroundColor: Colors.green[900],
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('especialidades_contagem')
-            .orderBy('acessos', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('Nenhum acesso registrado ainda.'));
-          }
-          final docs = snapshot.data!.docs;
-          final total = docs.fold<int>(0, (soma, d) {
-            final dados = d.data() as Map<String, dynamic>;
-            final a = dados['acessos'];
-            return soma + (a is num ? a.toInt() : 0);
-          });
-
-          return Column(
-            children: [
-              Container(
-                width: double.infinity,
-                color: Colors.green[50],
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Column(
-                  children: [
-                    Text(
-                      '$total',
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green[900],
-                      ),
-                    ),
-                    const Text('Total de acessos a especialidades'),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${docs.length} especialidades',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: docs.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final dados = docs[index].data() as Map<String, dynamic>;
-                    final nome = (dados['especialidade'] ?? 'Sem nome')
-                        .toString();
-                    final categoria = (dados['categoria'] ?? '').toString();
-                    final acessos = dados['acessos'];
-                    final int qtd = acessos is num ? acessos.toInt() : 0;
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: index < 3
-                            ? Colors.green[700]
-                            : Colors.grey[400],
-                        child: Text(
-                          '${index + 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        nome,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: categoria.isEmpty ? null : Text(categoria),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.touch_app,
-                            size: 18,
-                            color: Colors.grey[600],
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '$qtd',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-// =====================================================================
-// TELA (ADMIN): feedbacks / avaliações enviadas pelos moradores.
-// =====================================================================
-// Data legível de um Timestamp do Firestore. Usada na tela de detalhes
-// (avaliações da vizinhanca) e no painel administrativo.
+// Data legível de uma avaliação (DateTime vindo da API). Usada na tela de
+// detalhes (avaliações da vizinhança).
 String _formatarData(dynamic criadoEm) {
-  if (criadoEm is! Timestamp) return '';
-  final d = criadoEm.toDate();
+  if (criadoEm is! DateTime) return '';
+  final d = criadoEm;
   String dois(int n) => n.toString().padLeft(2, '0');
   return '${dois(d.day)}/${dois(d.month)}/${d.year} ${dois(d.hour)}:${dois(d.minute)}';
 }
 
-class TelaAvaliacoesAdmin extends StatelessWidget {
-  const TelaAvaliacoesAdmin({super.key});
+/// Lista que depende da internet e ainda não tem nada guardado no aparelho.
+class SemConexao extends StatelessWidget {
+  final VoidCallback aoTentarDeNovo;
+
+  const SemConexao({super.key, required this.aoTentarDeNovo});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Avaliações dos Moradores',
-          style: TextStyle(color: Colors.white),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.wifi_off, size: 48, color: Colors.grey[500]),
+            const SizedBox(height: 12),
+            const Text(
+              'Não foi possível carregar agora.\nConfira a internet e tente de novo.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: aoTentarDeNovo,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tentar de novo'),
+            ),
+          ],
         ),
-        backgroundColor: Colors.green[900],
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('avaliacoes')
-            .orderBy('criadoEm', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Não foi possível carregar as avaliações.\nVerifique as regras/índice do Firestore.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Text('Nenhuma avaliação recebida ainda.'),
-            );
-          }
-
-          final docs = snapshot.data!.docs;
-
-          // Média geral das notas.
-          final notas = docs
-              .map((d) {
-                final dados = d.data() as Map<String, dynamic>;
-                final n = dados['nota'];
-                return n is num ? n.toDouble() : 0.0;
-              })
-              .where((n) => n > 0)
-              .toList();
-          final media = notas.isEmpty
-              ? 0.0
-              : notas.reduce((a, b) => a + b) / notas.length;
-
-          return Column(
-            children: [
-              Container(
-                width: double.infinity,
-                color: Colors.green[50],
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.star, color: Colors.amber, size: 30),
-                        const SizedBox(width: 6),
-                        Text(
-                          media.toStringAsFixed(1),
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green[900],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Text('Média geral das avaliações'),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${docs.length} avaliações recebidas',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final dados = docs[index].data() as Map<String, dynamic>;
-                    final loja = (dados['comercioNome'] ?? 'Loja').toString();
-                    final notaRaw = dados['nota'];
-                    final int nota = notaRaw is num ? notaRaw.toInt() : 0;
-                    final data = _formatarData(dados['criadoEm']);
-
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    loja,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                if (data.isNotEmpty)
-                                  Text(
-                                    data,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: List.generate(
-                                5,
-                                (i) => Icon(
-                                  i < nota ? Icons.star : Icons.star_border,
-                                  color: Colors.amber,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
       ),
     );
   }
@@ -2947,7 +2732,7 @@ class _ListaVazia extends StatelessWidget {
 // TELA UTILIDADES / EMERGÊNCIAS: telefones úteis do bairro agrupados por
 // seção (emergências 24h, serviços públicos, apoio social, concessionárias),
 // com um toque para ligar. A lista sai de lojistas.json ("emergencia") e
-// chega aqui pela coleção 'emergencias' do Firestore.
+// chega aqui pela API (/emergencias).
 // =====================================================================
 class TelaEmergencia extends StatelessWidget {
   const TelaEmergencia({super.key});
@@ -3064,7 +2849,7 @@ class TelaEmergencia extends StatelessWidget {
 // =====================================================================
 // TELA AVISOS COMUNITÁRIOS: o mural do bairro (achados e perdidos, alertas
 // da vizinhança, doações, classificados), agrupado por seção. A lista sai de
-// lojistas.json ("avisos") e chega aqui pela coleção 'avisos' do Firestore.
+// lojistas.json ("avisos") e chega aqui pela API (/avisos).
 // =====================================================================
 class TelaAvisos extends StatelessWidget {
   const TelaAvisos({super.key});

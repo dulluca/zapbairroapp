@@ -3,15 +3,16 @@
 // O CEP é o que faz o território funcionar sem GPS: pelos Correios (ViaCEP)
 // sabemos o bairro e a cidade do morador e sugerimos o território dele.
 //
-// Fica salvo no aparelho e no Firestore (coleção 'moradores', documento =
+// Fica salvo no aparelho e no servidor (API /moradores, um registro por
 // celular com DDD). Não guardamos nome nem localização do GPS.
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
 
 /// Android exige o cadastro no primeiro acesso. No iOS o morador pode pular:
 /// a diretriz 5.1.1 da Apple proíbe exigir dado pessoal que não é essencial
@@ -201,8 +202,6 @@ class MoradorService {
 
   static Future<void> salvar(Morador m, {String territorio = ''}) async {
     final prefs = await SharedPreferences.getInstance();
-    final primeiraVez = (prefs.getString(_kCelular) ?? '').isEmpty;
-    final celularAntigo = prefs.getString(_kCelular) ?? '';
     await prefs.setString(_kCelular, m.celular);
     await prefs.setString(_kCep, m.cep);
     await prefs.setString(_kBairro, m.bairro);
@@ -210,32 +209,51 @@ class MoradorService {
     await prefs.setString(_kUf, m.uf);
     cadastro.value = m;
 
-    // Sem await: sem internet o Firestore guarda a gravação no aparelho e só
-    // termina o Future quando o servidor confirma, o que travaria o cadastro.
-    // O app segue na hora e o envio acontece quando a conexão voltar.
+    // Sem await: o app segue na hora. Sem internet, fica marcado para
+    // reenviar na próxima abertura (reenviarSePreciso, chamado no main()).
+    await prefs.setString(_kTerritorioEnvio, territorio);
+    await prefs.setBool(_kPendenteEnvio, true);
+    unawaited(_enviar(m, territorio));
+  }
+
+  static const _kPendenteEnvio = 'morador_envio_pendente';
+  static const _kTerritorioEnvio = 'morador_envio_territorio';
+
+  static Future<void> _enviar(Morador m, String territorio) async {
     try {
-      unawaited(
-        FirebaseFirestore.instance
-            .collection('moradores')
-            .doc(m.celular)
-            .set({
-              'telefone': m.celular,
-              'cep': m.cep,
-              'bairro': m.bairro,
-              'cidade': m.cidade,
-              'uf': m.uf,
-              'territorio': territorio,
-              'plataforma': defaultTargetPlatform.name,
-              'atualizadoEm': FieldValue.serverTimestamp(),
-              if (primeiraVez || celularAntigo != m.celular)
-                'criadoEm': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true))
-            .catchError(
-              (Object e) => debugPrint('Não foi possível salvar o morador: $e'),
-            ),
-      );
+      await ApiZapBairro.enviar('moradores', {
+        'telefone': m.celular,
+        'cep': m.cep,
+        'bairro': m.bairro,
+        'cidade': m.cidade,
+        'uf': m.uf,
+        'territorio': territorio,
+        'plataforma': plataformaApi,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kPendenteEnvio, false);
+    } on ErroApi catch (e) {
+      // Recusado pelo servidor (dado inválido): não adianta reenviar.
+      if (e.status >= 400 && e.status < 500 && e.status != 429) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_kPendenteEnvio, false);
+      }
+      debugPrint('Não foi possível salvar o morador: $e');
     } catch (e) {
-      debugPrint('Não foi possível salvar o morador no Firestore: $e');
+      debugPrint('Não foi possível salvar o morador: $e');
+    }
+  }
+
+  /// Cadastro feito sem internet: manda agora.
+  static Future<void> reenviarSePreciso() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(_kPendenteEnvio) ?? false)) return;
+      final m = await atual();
+      if (m == null) return;
+      await _enviar(m, prefs.getString(_kTerritorioEnvio) ?? '');
+    } catch (e) {
+      debugPrint('Reenvio do morador: $e');
     }
   }
 }

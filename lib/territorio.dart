@@ -10,9 +10,9 @@
 // a sugestão do território do morador vem do CEP do cadastro (prefixo do CEP
 // ou bairro/cidade dos Correios) e, só se o GPS estiver ligado, da distância
 // até o centro do território.
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import 'api.dart';
 import 'coordenadas.dart';
 import 'main.dart' show normalizarTexto;
 
@@ -241,7 +241,7 @@ List<MapEntry<String, List<Territorio>>> agruparPorCidade(
 }
 
 // =====================================================================
-// Estado do app: a lista de territórios (do Firestore) e a escolha do
+// Estado do app: a lista de territórios (da API) e a escolha do
 // morador. A escolha vale enquanto o app está aberto; toda vez que ele abre,
 // começa em "Todos" (a base completa), como o ZapBairro pediu.
 // =====================================================================
@@ -255,23 +255,20 @@ class TerritorioService {
 
   static bool _iniciado = false;
 
-  /// Começa a ouvir a coleção 'territorios'. Chamado uma vez no main().
+  /// Começa a ouvir a lista de territórios da API. Chamado uma vez no main().
   static void iniciar() {
     if (_iniciado) return;
     _iniciado = true;
-    FirebaseFirestore.instance.collection('territorios').snapshots().listen(
-      (snapshot) {
+    ApiZapBairro.territorios.stream().listen(
+      (itens) {
         final lista =
-            snapshot.docs
-                .map((d) => Territorio.doMapa(d.data()))
-                .where((t) => t.valido)
-                .toList()
-              ..sort((a, b) {
-                if (a.ordem != b.ordem) return a.ordem.compareTo(b.ordem);
-                return normalizarTexto(
-                  a.nome,
-                ).compareTo(normalizarTexto(b.nome));
-              });
+            itens.map(Territorio.doMapa).where((t) => t.valido).toList()..sort((
+              a,
+              b,
+            ) {
+              if (a.ordem != b.ordem) return a.ordem.compareTo(b.ordem);
+              return normalizarTexto(a.nome).compareTo(normalizarTexto(b.nome));
+            });
         territorios.value = lista;
       },
       onError: (Object e) =>

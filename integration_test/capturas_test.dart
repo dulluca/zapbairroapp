@@ -59,7 +59,6 @@
 //    terminaram de desenhar.
 import 'dart:io';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -69,19 +68,15 @@ import 'package:zapbairro/loja.dart';
 import 'package:zapbairro/main.dart';
 import 'package:zapbairro/morador.dart';
 import 'package:zapbairro/tela_mapa.dart';
+import 'package:zapbairro/territorio.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    // O Firebase e inicializado no main() do app, e o teste sobe a arvore de
-    // widgets direto pelo ZapBairroApp -- sem isto aqui, toda tela que le do
-    // Firestore quebra com "[core/no-app] No Firebase App '[DEFAULT]'".
-    try {
-      await Firebase.initializeApp();
-    } on FirebaseException catch (e) {
-      if (e.code != 'duplicate-app') rethrow;
-    }
+    // Desde a 1.4 os dados vem da API (lib/api.dart): nada a inicializar.
+    // Os territorios precisam ser ouvidos, como o main() do app faz.
+    TerritorioService.iniciar();
     // No iOS o cadastro (celular + CEP) e opcional: marcamos como pulado
     // para o dialogo do primeiro acesso nao sair nas capturas.
     await MoradorService.marcarQuePulou();
@@ -161,10 +156,7 @@ void main() {
         '${Platform.environment['HOME']}/Documents/captura_confirmada_$nome',
       );
       debugPrint('###CAPTURA:$nome');
-      final confirmou = await esperarAte(
-        tester,
-        confirmacao.existsSync,
-      );
+      final confirmou = await esperarAte(tester, confirmacao.existsSync);
       if (!confirmou) {
         // Rodando local (sem o workflow) ninguem confirma; segue o fluxo e
         // vale a captura da superficie Flutter logo abaixo.
@@ -244,7 +236,10 @@ void main() {
       await garantirLocalizacao();
       await capturar(
         '01-inicio',
-        provas: [find.text('Explore por Categorias'), find.text('Mapa do bairro')],
+        provas: [
+          find.text('Explore por Categorias'),
+          find.text('Mapa do bairro'),
+        ],
       );
     });
 

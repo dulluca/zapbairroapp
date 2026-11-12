@@ -1,10 +1,10 @@
 // MAPA DO BAIRRO: as lojas com localização num mapa (pino verde = aberta,
 // vermelho = fechada, azul = horário não informado), a posição do morador,
 // o filtro "aberto agora" e o "como chegar".
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import 'api.dart';
 import 'coordenadas.dart';
 import 'horario.dart';
 import 'localizacao.dart';
@@ -44,11 +44,14 @@ class _TelaMapaState extends State<TelaMapa> {
   void initState() {
     super.initState();
     if (widget.lojas == null) {
-      Query query = FirebaseFirestore.instance.collection('comercios');
-      if (widget.categoriaNome != null) {
-        query = query.where('categoria', isEqualTo: widget.categoriaNome);
-      }
-      _lojasDoFirestore = query.snapshots().map(_semRepetir);
+      final categoria = widget.categoriaNome;
+      _lojasDoFirestore = ApiZapBairro.comercios.stream().map(
+        (docs) => _semRepetir(
+          categoria == null
+              ? docs
+              : docs.where((d) => d.data()['categoria'] == categoria),
+        ),
+      );
     }
     _pegarPosicao(pedir: true);
   }
@@ -61,11 +64,11 @@ class _TelaMapaState extends State<TelaMapa> {
 
   // Mesma regra da lista: a loja que aparece duas vezes na planilha (uma por
   // categoria) vira um pino só.
-  static List<LojaInfo> _semRepetir(QuerySnapshot snapshot) {
+  static List<LojaInfo> _semRepetir(Iterable<DocApi> docs) {
     final vistos = <String>{};
     final lojas = <LojaInfo>[];
-    for (final doc in snapshot.docs) {
-      final dados = doc.data() as Map<String, dynamic>;
+    for (final doc in docs) {
+      final dados = doc.data();
       final nome = (dados['nome'] ?? '').toString().trim().toLowerCase();
       if (nome.isEmpty || !vistos.add(nome)) continue;
       lojas.add(LojaInfo(doc.id, dados));
@@ -81,7 +84,9 @@ class _TelaMapaState extends State<TelaMapa> {
     if (!resultado.ok) {
       if (avisar) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(LocalizacaoService.explicar(resultado.estado))),
+          SnackBar(
+            content: Text(LocalizacaoService.explicar(resultado.estado)),
+          ),
         );
       }
       return;
@@ -92,9 +97,7 @@ class _TelaMapaState extends State<TelaMapa> {
       _temPermissao = true;
     });
     if (_pertoDoBairro(posicao) && _selecionada == null) {
-      _mapa?.animateCamera(
-        CameraUpdate.newLatLngZoom(_latLng(posicao), 15),
-      );
+      _mapa?.animateCamera(CameraUpdate.newLatLngZoom(_latLng(posicao), 15));
     }
   }
 
