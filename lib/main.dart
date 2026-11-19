@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 // import 'splash_screen.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'categorias.dart';
 import 'coordenadas.dart';
 import 'horario.dart';
 import 'localizacao.dart';
@@ -91,19 +94,51 @@ class _TelaCategoriasState extends State<TelaCategorias>
     with WidgetsBindingObserver {
   final TextEditingController _controladorBusca = TextEditingController();
 
+  // Categorias do painel e base de lojas (lib/categorias.dart). Enquanto não
+  // chegam, a tela mostra as 12 de sempre.
+  List<Map<String, dynamic>>? _categoriasApi;
+  List<DocApi>? _lojas;
+  final List<StreamSubscription<Object?>> _inscricoes = [];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _aoAbrir());
+    _categoriasApi = ApiZapBairro.categorias.valorAtual;
+    _lojas = ApiZapBairro.comercios.valorAtual;
+    _inscricoes.add(
+      ApiZapBairro.categorias.stream().listen(
+        (v) => _atualizar(() => _categoriasApi = v),
+        onError: (Object e) => debugPrint('Categorias: $e'),
+      ),
+    );
+    _inscricoes.add(
+      ApiZapBairro.comercios.stream().listen(
+        (v) => _atualizar(() => _lojas = v),
+        onError: (Object e) => debugPrint('Comércios: $e'),
+      ),
+    );
+    TerritorioService.filtro.addListener(_aoTrocarTerritorio);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    TerritorioService.filtro.removeListener(_aoTrocarTerritorio);
+    for (final i in _inscricoes) {
+      i.cancel();
+    }
     _controladorBusca.dispose();
     super.dispose();
   }
+
+  void _atualizar(VoidCallback mudanca) {
+    if (mounted) setState(mudanca);
+  }
+
+  // Categoria nova só aparece onde tem loja: trocar o território refaz a grade.
+  void _aoTrocarTerritorio() => _atualizar(() {});
 
   // Primeiro o aviso de versao nova (obrigatorio bloqueia o resto), depois o
   // cadastro do morador: um dialogo por vez.
@@ -504,40 +539,11 @@ class _TelaCategoriasState extends State<TelaCategorias>
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> categories = [
-      {'nome': 'Alimentação', 'icone': Icons.fastfood, 'cor': Colors.orange},
-      {'nome': 'Serviços', 'icone': Icons.build, 'cor': Colors.blue},
-      {
-        'nome': 'Beleza & Estética',
-        'icone': Icons.content_cut,
-        'cor': Colors.pink,
-      },
-      {'nome': 'Comércio', 'icone': Icons.shopping_bag, 'cor': Colors.purple},
-      {
-        'nome': 'Saúde & Bem-estar',
-        'icone': Icons.local_hospital,
-        'cor': Colors.red,
-      },
-      {'nome': 'Educação', 'icone': Icons.school, 'cor': Colors.teal},
-      {'nome': 'Pet Shop', 'icone': Icons.pets, 'cor': Colors.brown},
-      {
-        'nome': 'Automotivo',
-        'icone': Icons.directions_car,
-        'cor': Colors.amber,
-      },
-      {
-        'nome': 'Moda & Acessórios',
-        'icone': Icons.checkroom,
-        'cor': Colors.deepOrange,
-      },
-      {'nome': 'Construção', 'icone': Icons.home, 'cor': Colors.blueGrey},
-      {
-        'nome': 'Lazer & Eventos',
-        'icone': Icons.celebration,
-        'cor': Colors.indigo,
-      },
-      {'nome': 'Imobiliárias', 'icone': Icons.apartment, 'cor': Colors.green},
-    ];
+    final categories = categoriasDaTela(
+      daApi: _categoriasApi,
+      comercios: _lojas,
+      visivel: TerritorioService.lojaVisivel,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -620,7 +626,7 @@ class _TelaCategoriasState extends State<TelaCategorias>
                 ),
                 itemCount: categories.length,
                 itemBuilder: (context, index) {
-                  final catNome = categories[index]['nome'];
+                  final catNome = categories[index].nome;
                   return Card(
                     elevation: 4,
                     shape: RoundedRectangleBorder(
@@ -690,9 +696,9 @@ class _TelaCategoriasState extends State<TelaCategorias>
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            categories[index]['icone'],
+                            categories[index].icone,
                             size: 40,
-                            color: categories[index]['cor'],
+                            color: categories[index].cor,
                           ),
                           const SizedBox(height: 8),
                           Text(

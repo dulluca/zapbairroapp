@@ -25,7 +25,8 @@ const String kOrigemPainel = 'painel';
 /// Origens que só existem no Firestore (não vieram da planilha).
 const Set<String> kOrigensForaDaPlanilha = {kOrigemAutocadastro, kOrigemPainel};
 
-/// As categorias da tela inicial, na mesma ordem.
+/// As 12 categorias de sempre, na ordem da tela inicial. Desde a 1.4 a tela
+/// lê a lista do painel (lib/categorias.dart); esta fica como reserva.
 const List<String> kCategorias = [
   'Alimentação',
   'Serviços',

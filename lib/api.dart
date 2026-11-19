@@ -222,6 +222,15 @@ class ApiZapBairro {
     validade: const Duration(minutes: 30),
   );
 
+  /// Categorias do painel, na ordem dele, com quantas lojas cada uma tem
+  /// (tela inicial, lib/categorias.dart).
+  static final categorias = RecursoApi<List<Map<String, dynamic>>>(
+    caminho: '/categorias',
+    chaveLista: 'categorias',
+    converter: _comoEsta,
+    validade: const Duration(minutes: 30),
+  );
+
   static final avisos = RecursoApi<List<Map<String, dynamic>>>(
     caminho: '/avisos',
     chaveLista: 'avisos',
