@@ -3,7 +3,15 @@
          o app esta aberto; a posicao nao sai do aparelho. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Pesquisa por voz: so quando o morador toca no microfone da busca.
+         O aparelho sem microfone continua podendo instalar o app. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
+        <!-- Reconhecimento de fala do aparelho (pesquisa por voz) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- Abrir links https (wa.me) no navegador / apps -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

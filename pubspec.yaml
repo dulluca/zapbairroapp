@@ -48,6 +48,7 @@ dependencies:
   # Build instalada, comparada com zapbairro.com.br/app/versao.json (aviso de
   # versao nova, lib/versao_app.dart).
   package_info_plus: ^10.2.2
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:

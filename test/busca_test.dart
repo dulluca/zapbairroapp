@@ -16,9 +16,11 @@ void main() {
 
   List<Map<String, dynamic>> buscar(String termo) {
     final palavras = palavrasDaBusca(termo);
-    return lojistas
-        .where((loja) => relevanciaBusca(loja, palavras) > 0)
-        .toList();
+    int nota(Map<String, dynamic> loja) => relevanciaBusca(loja, palavras);
+    return semPalpites(
+      lojistas.where((loja) => nota(loja) > 0).toList(),
+      nota,
+    )..sort((a, b) => nota(b) - nota(a));
   }
 
   test('normalizarTexto tira acento e maiúscula', () {
@@ -74,8 +76,69 @@ void main() {
       'descricao': 'faz pizza',
     };
 
-    expect(relevanciaBusca(porNome, palavras), 3);
-    expect(relevanciaBusca(porTipo, palavras), 2);
-    expect(relevanciaBusca(porDescricao, palavras), 1);
+    expect(relevanciaBusca(porNome, palavras), kBuscaNome);
+    expect(relevanciaBusca(porTipo, palavras), kBuscaTipo);
+    expect(relevanciaBusca(porDescricao, palavras), kBuscaTexto);
+  });
+
+  group('busca por nome parecido', () {
+    Set<String> nomes(String termo) => {
+      for (final l in buscar(termo)) l['nome'].toString(),
+    };
+    const advocacia = 'COQUEIRO - Emerson Rodrigues Advocacia';
+
+    test('advogado acha advocacia, e o nome vem primeiro', () {
+      for (final termo in ['advogado', 'Advogada', 'advogados', 'adivogado']) {
+        expect(buscar(termo).first['nome'], advocacia, reason: termo);
+      }
+    });
+
+    test('frase falada no microfone', () {
+      expect(nomes('Quero um advogado perto de mim.'), contains(advocacia));
+    });
+
+    test('profissão acha o ramo, pelo radical ou pelo sinônimo', () {
+      expect(nomes('barbeiro'), contains('MAGUARI - Barbearia oficial'));
+      expect(nomes('marcenaria'), contains('TENONÉ - Pedro Marceneiro'));
+      expect(nomes('serralheiro'), contains('TENONÉ - Metalurgica Ideal'));
+      expect(nomes('remédio'), contains('MAGUARI - Drogaria Maguari'));
+      expect(nomes('óculos'), contains('TENONÉ - Ótica Forte'));
+      expect(
+        nomes('contador'),
+        contains('SATÉLITE - Solange Abreu Serviços de Contabilidade'),
+      );
+    });
+
+    test('erro de digitação', () {
+      expect(nomes('farmasia'), contains('MAGUARI - Drogaria Maguari'));
+      expect(nomes('barbeariua'), contains('MAGUARI - Barbearia oficial'));
+      expect(nomes('hotica'), contains('TENONÉ - Ótica Forte'));
+      expect(nomes('borraxeiro'), contains('TENONÉ - Borracharia Ideal'));
+    });
+
+    test('não enche de loja sem relação', () {
+      final total = nomes('').length;
+      for (final termo in [
+        'advogado', 'dentista', 'farmacia', 'pedreiro', 'barbeiro', //
+        'veterinario', 'costureira', 'pizza', 'mecanico', 'adivogado', //
+      ]) {
+        expect(nomes(termo).length, lessThan(total * 0.15), reason: termo);
+      }
+      expect(nomes('dentista'), isNot(contains(advocacia)));
+      expect(nomes('foguete espacial'), isEmpty);
+    });
+
+    test('quem tem o texto digitado vem antes do parecido', () {
+      final palavras = palavrasDaBusca('barbearia');
+      final exato = relevanciaBusca({'nome': 'Barbearia do Zé'}, palavras);
+      final parecido = relevanciaBusca({'nome': 'Zé Barbeiro'}, palavras);
+      expect(exato, greaterThan(parecido));
+      expect(parecido, greaterThan(kBuscaPalpite));
+    });
+
+    test('palpite some quando há resultado melhor', () {
+      expect(semPalpites([1, 3, 1, 5], (n) => n), [3, 5]);
+      expect(semPalpites([1, 1], (n) => n), [1, 1]);
+    });
   });
 }
