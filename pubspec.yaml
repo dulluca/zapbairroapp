@@ -78,6 +78,9 @@ flutter_launcher_icons:
   # branco, que e a cor de fundo do proprio logo.
   remove_alpha_ios: true
   background_color_ios: "#ffffff"
+  # Android adaptativo: desenho inteiro dentro da area segura (66 de 108 dp).
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "arte/icone-adaptativo.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
