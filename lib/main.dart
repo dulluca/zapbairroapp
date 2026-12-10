@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'busca.dart';
+import 'busca_voz.dart';
 import 'categorias.dart';
 import 'coordenadas.dart';
 import 'horario.dart';
@@ -18,6 +20,8 @@ import 'tela_mapa.dart';
 import 'telas_territorio.dart';
 import 'territorio.dart';
 import 'versao_app.dart';
+
+export 'busca.dart';
 
 // Senha de acesso ao painel administrativo (área oculta).
 // >>> TROQUE por uma senha sua. <<<
@@ -595,6 +599,12 @@ class _TelaCategoriasState extends State<TelaCategorias>
                   tooltip: 'Buscar',
                   onPressed: _executarBusca,
                 ),
+                suffixIcon: BotaoVoz(
+                  aoFalar: (texto) {
+                    _controladorBusca.text = texto;
+                    _executarBusca();
+                  },
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30.0),
                 ),
@@ -876,67 +886,6 @@ class TelaSubcategorias extends StatelessWidget {
   }
 }
 
-// --- BUSCA: comparação de texto sem depender de acento ou maiúscula ---
-const Map<String, String> _acentos = {
-  'á': 'a',
-  'à': 'a',
-  'ã': 'a',
-  'â': 'a',
-  'ä': 'a',
-  'é': 'e',
-  'è': 'e',
-  'ê': 'e',
-  'ë': 'e',
-  'í': 'i',
-  'ì': 'i',
-  'î': 'i',
-  'ï': 'i',
-  'ó': 'o',
-  'ò': 'o',
-  'õ': 'o',
-  'ô': 'o',
-  'ö': 'o',
-  'ú': 'u',
-  'ù': 'u',
-  'û': 'u',
-  'ü': 'u',
-  'ç': 'c',
-  'ñ': 'n',
-};
-
-/// Deixa o texto em minúsculas e sem acentos, para "Açaí" casar com "acai".
-String normalizarTexto(String texto) {
-  final buffer = StringBuffer();
-  for (final letra in texto.toLowerCase().split('')) {
-    buffer.write(_acentos[letra] ?? letra);
-  }
-  return buffer.toString();
-}
-
-/// Quebra o que o morador digitou em palavras normalizadas.
-List<String> palavrasDaBusca(String termo) => normalizarTexto(
-  termo,
-).split(RegExp(r'[\s,]+')).where((palavra) => palavra.isNotEmpty).toList();
-
-/// Relevância do comércio para a busca: 0 = não casa, 3 = casa pelo nome.
-/// Todas as palavras digitadas precisam aparecer em algum campo do comércio.
-int relevanciaBusca(Map<String, dynamic> dados, List<String> palavras) {
-  if (palavras.isEmpty) return 1;
-
-  String campo(String chave) =>
-      normalizarTexto((dados[chave] ?? '').toString());
-
-  final nome = campo('nome');
-  final tipo = '${campo('categoria')} ${campo('subcategoria')}';
-  final resto = '${campo('descricao')} ${campo('endereco')}';
-  final tudo = '$nome $tipo $resto';
-
-  if (!palavras.every(tudo.contains)) return 0;
-  if (palavras.every(nome.contains)) return 3;
-  if (palavras.every(tipo.contains)) return 2;
-  return 1;
-}
-
 // --- AVALIAÇÕES: widgets de exibição da nota dada pela comunidade ---
 
 /// Cinco estrelas preenchidas conforme a nota (0 a 5). Só exibe, não recebe toque.
@@ -1216,7 +1165,7 @@ class _TelaComerciosState extends State<TelaComercios> {
           final docsBrutos = snapshot.data ?? const <DocApi>[];
           final nomesVistos = <String>{};
           final relevancias = <String, int>{};
-          final lojas = <LojaInfo>[];
+          var lojas = <LojaInfo>[];
           // Lojas que apareceriam em "Todos", para a lista vazia oferecer
           // a base completa quando o território escolhido não tem nada.
           var foraDoTerritorio = 0;
@@ -1242,6 +1191,9 @@ class _TelaComerciosState extends State<TelaComercios> {
 
             relevancias[doc.id] = relevancia;
             lojas.add(LojaInfo(doc.id, dados));
+          }
+          if (_buscando) {
+            lojas = semPalpites(lojas, (l) => relevancias[l.id] ?? 0);
           }
           if (_buscando && !_buscaRegistrada) {
             _buscaRegistrada = true;
@@ -2416,10 +2368,21 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
         decoration: InputDecoration(
           hintText: 'Procure a loja que você quer avaliar',
           prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            tooltip: 'Buscar loja',
-            icon: Icon(Icons.arrow_forward, color: Colors.green[700]),
-            onPressed: _buscarLoja,
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BotaoVoz(
+                aoFalar: (texto) {
+                  _controladorBusca.text = texto;
+                  _buscarLoja();
+                },
+              ),
+              IconButton(
+                tooltip: 'Buscar loja',
+                icon: Icon(Icons.arrow_forward, color: Colors.green[700]),
+                onPressed: _buscarLoja,
+              ),
+            ],
           ),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           contentPadding: const EdgeInsets.symmetric(vertical: 4),

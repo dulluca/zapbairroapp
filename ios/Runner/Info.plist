@@ -30,6 +30,10 @@
 	<string>O ZapBairro usa sua localização só enquanto o app está aberto, para mostrar os comércios mais perto de você e a distância até cada um. Ela fica só no seu celular: não é salva nem enviada.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O ZapBairro usa sua localização para mostrar os comércios mais perto de você, a distância até cada um e a sua posição no mapa do bairro. Ela fica só no seu celular: não é salva nem enviada.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O ZapBairro usa o microfone só quando você toca no botão de pesquisa por voz, para ouvir o que você procura no bairro. O áudio não é gravado nem guardado.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>O ZapBairro usa o reconhecimento de fala para transformar em texto o que você fala na pesquisa por voz, por exemplo "pizzaria". O áudio pode ser enviado à Apple para ser transcrito.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
